@@ -389,6 +389,43 @@ def official_corners(cid, outline):
     return out, f"MultiViewer key {key}, align {err:.1f} m"
 
 
+def fix_start(entry, lead=250.0):
+    """Some source lines start mid-lap. When official corners say turn 1 is far
+    from the start of the line, rotate the line so the timing line sits `lead`
+    metres before turn 1, then rebuild the lap profile from there."""
+    tr = entry["track"]
+    o = np.asarray(tr["outline"], float)
+    seg = np.hypot(*np.diff(np.vstack([o, o[:1]]), axis=0).T)
+    cum = np.concatenate([[0], np.cumsum(seg)])[:-1]
+    geo_len = seg.sum()
+    near = lambda c: int(np.argmin(np.hypot(o[:, 0] - c["x"], o[:, 1] - c["y"])))
+    cs = entry["corners"]
+    d = [cum[near(c)] for c in cs]
+    ordered = all(b >= a - 5 for a, b in zip(d, d[1:]))
+    if ordered and d[0] < 1200:
+        return False
+    # corners numbered against the line's direction: the line runs backwards
+    steps = [(b - a) % geo_len for a, b in zip(d, d[1:])]
+    if sum(st > geo_len / 2 for st in steps) > len(steps) / 2:
+        o = o[::-1].copy()
+        seg = np.hypot(*np.diff(np.vstack([o, o[:1]]), axis=0).T)
+        cum = np.concatenate([[0], np.cumsum(seg)])[:-1]
+        d = [cum[near(c)] for c in cs]
+        print("  line reversed to match corner order")
+    target = (d[0] - lead * geo_len / tr["len"]) % geo_len
+    i0 = int(np.argmin(np.abs(cum - target)))
+    o = np.roll(o, -i0, axis=0)
+    k = tr["len"] / geo_len
+    s, t, _ = speed_profile(o * k, tr["len"])
+    keep = np.linspace(0, len(s) - 1, 340).round().astype(int)
+    tr["outline"] = [[round(float(x), 2), round(float(y), 2)] for x, y in o]
+    tr["tLapRef"] = round(float(t[-1]), 3)
+    tr["refS"] = [round(float(s[i]), 1) for i in keep]
+    tr["refT"] = [int(round(t[i] * 1000)) for i in keep]
+    entry["sectors"] = [round(float(np.interp(tr["len"] * f, s, t)), 3) for f in (1 / 3, 2 / 3)]
+    return True
+
+
 def chain(segs):
     """Join 2-point segments that share endpoints into polylines."""
     key = lambda p: (round(p[0], 1), round(p[1], 1))
@@ -495,17 +532,28 @@ def build(feature, use_osm=False, use_corners=False):
         "source": "bacinger/f1-circuits (MIT) outline; reference lap from a grip model",
         "location": props.get("Location"), "opened": props.get("opened"),
     }
+    if corner_src == "MultiViewer" and fix_start(entry):
+        print("  start line moved to just before turn 1")
     return cid, entry, scenery, T
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--geojson", required=True)
+    ap.add_argument("--geojson")
     ap.add_argument("--ids", required=True, help="comma-separated circuit ids from the GeoJSON")
     ap.add_argument("--dry", action="store_true", help="print lap times only")
     ap.add_argument("--osm", action="store_true", help="add OpenStreetMap buildings, roads, water and woods")
     ap.add_argument("--corners", action="store_true", help="use official corner numbers from MultiViewer")
+    ap.add_argument("--fix-start", action="store_true", help="only re-check start lines in circuits.json")
     a = ap.parse_args()
+    if a.fix_start:
+        cj = DATA / "circuits.json"
+        circuits = json.loads(cj.read_text())
+        for cid in a.ids.split(","):
+            if fix_start(circuits["circuits"][cid]):
+                print(cid, "start line moved")
+        cj.write_text(json.dumps(circuits, separators=(",", ":")))
+        return
     feats = {f["properties"]["id"]: f for f in json.load(open(a.geojson))["features"]}
     cj = DATA / "circuits.json"
     circuits = json.loads(cj.read_text())
