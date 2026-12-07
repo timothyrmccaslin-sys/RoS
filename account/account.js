@@ -9,6 +9,8 @@
       scopes: "https://www.googleapis.com/auth/youtube.readonly" },
     { key: "kick", custom: true, name: "Kick", color: "#53fc18" },
   ];
+  // Teams are off for now, so only Twitch can be linked. ?teams shows every platform.
+  if (!new URLSearchParams(location.search).has("teams")) PLATFORMS.splice(1);
   const KICK_SCOPES = "user:read channel:read chat:write events:subscribe";
 
   const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

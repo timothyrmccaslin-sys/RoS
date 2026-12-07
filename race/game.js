@@ -5,6 +5,8 @@ import { MapScene } from "./scene.js";
 import { connectTwitch, connectKick, demoBot } from "./chat.js";
 
 const Q = new URLSearchParams(location.search);
+// Teams are switched off for now: Twitch only. Add ?teams to the URL to bring them back.
+const TEAMS_ON = Q.has("teams");
 const SPEED = Math.max(0.25, Math.min(20, Number(Q.get("speed")) || 1));
 const JOIN_SECONDS = Number(Q.get("join")) || 60;
 const RESULTS_SECONDS = 25;
@@ -34,6 +36,11 @@ const BOOSTS = {
   2: { name: "Fresh tyres", text: "0.3% faster on every lap", pace: 0.997, loss: 1, victory: 100 },
   3: { name: "Slipstream", text: "0.6% faster, mistakes cost half the time", pace: 0.994, loss: 0.5, victory: 100 },
 };
+const CAR_COLORS = [
+  "#9b5cff", "#2ee6ff", "#ff4fd8", "#ffd23f", "#53fc18", "#ff6b3d", "#4d8bff", "#ff3b6b",
+  "#3dffb0", "#c77dff", "#ffa64d", "#7cf5ff", "#ff8fab", "#b8ff3d", "#6f6bff", "#ff5a5a",
+  "#00d4a0", "#e0b0ff", "#ffe08a", "#5ad1ff", "#ff7ae0", "#a0ff7a", "#ffb347", "#8ab4ff",
+];
 const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const VICTORY = 100;
 
@@ -183,7 +190,7 @@ class Game {
     this.phaseEnd = this.now + JOIN_SECONDS;
     this.best = null; this.bestSector = [Infinity, Infinity, Infinity];
     this.sessionPts = null;
-    this.assignBoosts();
+    if (TEAMS_ON) this.assignBoosts();
     this.sys(`Grid open at ${this.meta.title}. Type !join to get a car.`);
   }
 
@@ -218,6 +225,7 @@ class Game {
     this.phaseEnd = this.now + RESULTS_SECONDS;
     const order = this.order();
     if (order[0]?.lap != null) this.sys(`Pole position: ${order[0].name}, ${fmt(order[0].lap)}.`);
+    if (!TEAMS_ON) return;
     const pts = Object.fromEntries(Object.keys(TEAMS).map(k => [k, 0]));
     order.forEach((r, i) => { if (r.lap != null && POINTS[i]) { r.pts = POINTS[i]; pts[r.team] += POINTS[i]; } });
     this.sessionPts = pts;
@@ -241,6 +249,7 @@ class Game {
 
   // ---- chat
   command({ platform, user, text }) {
+    if (!TEAMS_ON && platform !== "twitch") return;
     const t = String(text || "").trim();
     this.pushFeed({ platform, user, text: t });
     const cmd = t.toLowerCase().split(/\s+/)[0];
@@ -255,7 +264,7 @@ class Game {
       let num; do { num = 2 + Math.floor(Math.random() * 98); } while (used.has(num));
       this.racers.push({
         name: String(user).slice(0, 24), platform, team: TEAMS[platform] ? platform : "twitch", num,
-        color: this.teamShade(TEAMS[platform] ? platform : "twitch"),
+        color: TEAMS_ON ? this.teamShade(TEAMS[platform] ? platform : "twitch") : this.carColor(),
         skill: rand(0.992, 1.02), mode: "normal", status: "waiting", splits: [], lap: null,
       });
       this.sys(`${user} joins the grid with #${num}.`);
@@ -272,6 +281,12 @@ class Game {
     if (cmd === "!pit") {
       return this.nag(user, "Pit stops open in the race. Qualifying is one flying lap.");
     }
+  }
+
+  // one distinct neon colour per car while teams are off
+  carColor() {
+    const used = new Set(this.racers.map(r => r.color));
+    return CAR_COLORS.find(c => !used.has(c)) || CAR_COLORS[this.racers.length % CAR_COLORS.length];
   }
 
   teamShade(team) {
@@ -302,7 +317,7 @@ class Game {
     this.boost = {};
     this.rankTeams().forEach((k, i) => { this.boost[k] = scored ? BOOSTS[i + 1] : null; });
   }
-  boostOf(r) { return this.boost?.[r.team] || null; }
+  boostOf(r) { return TEAMS_ON ? this.boost?.[r.team] || null : null; }
 
   nag(user, msg) {
     const k = user + msg;
@@ -476,7 +491,7 @@ class Game {
       $("#p-info").textContent = "Next circuit loading after this";
     }
 
-    const order = this.rankTeams();
+    const order = TEAMS_ON ? this.rankTeams() : [];
     const scored = Object.values(this.standings).some(t => t.pts > 0);
     $("#teams").innerHTML = order.map((k, i) => {
       const t = this.standings[k], b = this.boost?.[k];
@@ -537,8 +552,9 @@ await game.start();
 const onMessage = m => game.command(m);
 
 if (Q.get("twitch")) connectTwitch(Q.get("twitch"), onMessage, s => game.sys(s));
-if (Q.get("kickroom")) connectKick(Q.get("kickroom"), onMessage, s => game.sys(s));
-if (Q.get("demo") !== "0") demoBot(game, onMessage, SPEED);
+$("#teams").hidden = !TEAMS_ON;
+if (TEAMS_ON && Q.get("kickroom")) connectKick(Q.get("kickroom"), onMessage, s => game.sys(s));
+if (Q.get("demo") !== "0") demoBot(game, onMessage, SPEED, !TEAMS_ON);
 if (Q.has("dev")) {
   const f = $("#dev"); f.hidden = false;
   f.addEventListener("submit", e => {

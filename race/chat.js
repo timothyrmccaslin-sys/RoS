@@ -66,12 +66,12 @@ const NAMES = [
 ];
 const PLATFORMS = ["twitch", "twitch", "youtube", "youtube", "kick", "kick"];
 
-export function demoBot(game, onMessage, speed = 1) {
+export function demoBot(game, onMessage, speed = 1, twitchOnly = false) {
   const pool = [...NAMES].sort(() => Math.random() - 0.5);
   let target = 0, lastPhase = "";
   const plat = new Map();
   const say = (user, text) => {
-    if (!plat.has(user)) plat.set(user, PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)]);
+    if (!plat.has(user)) plat.set(user, twitchOnly ? "twitch" : PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)]);
     onMessage({ platform: plat.get(user), user, text });
   };
   setInterval(() => {
