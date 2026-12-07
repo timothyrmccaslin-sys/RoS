@@ -50,12 +50,17 @@
 
     // OAuth errors come back in the URL hash or query
     const hashErr = new URLSearchParams(location.hash.slice(1)).get("error_description") || params.get("error_description");
-    if (hashErr) notice(friendly(hashErr), "bad");
+    if (hashErr) {
+      let m = hashErr;
+      try { m = decodeURIComponent(m.replace(/\+/g, " ")); } catch {}
+      notice(friendly(m), "bad");
+    }
 
     function friendly(msg) {
       msg = String(msg || "");
       if (/invite only|invite code/i.test(msg)) return "That invite code is missing, wrong or already used.";
       if (/Database error saving new user/i.test(msg)) return "That invite code is missing, wrong or already used.";
+      if (/Unable to exchange external code/i.test(msg)) return "The platform turned down the sign-in. Check its Client ID, Client Secret and redirect URL in Supabase.";
       if (/Invalid login credentials/i.test(msg)) return "Email or password is wrong.";
       if (/already registered|already been registered/i.test(msg)) return "There's already an account with that email. Sign in instead.";
       if (/Identity is already linked/i.test(msg)) return "That account is already connected to another Race On Stream member.";
