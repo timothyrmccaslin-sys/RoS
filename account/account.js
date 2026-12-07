@@ -1,5 +1,5 @@
 // Race On Stream account page: invite-only sign up, sign in, linking Twitch,
-// and YouTube (through Google), and the member's one invite code.
+// YouTube (through Google) and Kick, and the member's one invite code.
 {
   const $ = s => document.querySelector(s);
   const cfg = window.ROS_CONFIG || {};
@@ -7,7 +7,25 @@
     { key: "twitch", provider: "twitch", name: "Twitch", color: "#9b5cff" },
     { key: "youtube", provider: "google", name: "YouTube", color: "#ff3b30",
       scopes: "https://www.googleapis.com/auth/youtube.readonly" },
+    { key: "kick", custom: true, name: "Kick", color: "#53fc18" },
   ];
+  const KICK_SCOPES = "user:read channel:read chat:write events:subscribe";
+
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  async function startKick() {
+    // OAuth 2.1 with PKCE: the verifier stays in this tab; the server adds the client secret.
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+    const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+    sessionStorage.setItem("ros-kick-verifier", verifier);
+    sessionStorage.setItem("ros-kick-state", state);
+    const u = new URL("https://id.kick.com/oauth/authorize");
+    u.search = new URLSearchParams({
+      response_type: "code", client_id: cfg.kickClientId, redirect_uri: new URL("kick/", location.href).href,
+      scope: KICK_SCOPES, code_challenge: challenge, code_challenge_method: "S256", state,
+    });
+    location.assign(u);
+  }
 
   const notice = (text, kind = "") => {
     const n = $("#notice");
@@ -28,6 +46,7 @@
     tabs.forEach(([t], i) => $(t).addEventListener("click", () => pick(i)));
     const params = new URLSearchParams(location.search);
     if (params.get("code")) { pick(1); $("#form-up").code.value = params.get("code"); }
+    if (params.get("linked") === "kick") notice(`Kick connected${params.get("as") ? ` as ${params.get("as")}` : ""}.`, "good");
 
     // OAuth errors come back in the URL hash or query
     const hashErr = new URLSearchParams(location.hash.slice(1)).get("error_description") || params.get("error_description");
@@ -101,11 +120,15 @@
         : code.used_at ? `Used on ${new Date(code.used_at).toLocaleDateString()}. You've given out your one invite.`
         : "Not used yet. Copy sends a link that fills the code in for them.";
 
-      const { data: ids } = await sb.auth.getUserIdentities();
+      const [{ data: ids }, { data: links }] = await Promise.all([
+        sb.auth.getUserIdentities(),
+        sb.from("platform_links").select("platform, username"),
+      ]);
       const identities = ids?.identities || [];
       const list = $("#connections");
       list.replaceChildren(...PLATFORMS.map(p => {
-        const id = identities.find(i => i.provider === p.provider);
+        const link = p.custom ? (links || []).find(l => l.platform === p.key) : null;
+        const id = p.custom ? (link && { identity_data: { user_name: link.username } }) : identities.find(i => i.provider === p.provider);
         const li = document.createElement("li");
         li.style.setProperty("--c", p.color);
         const sw = document.createElement("span"); sw.className = "sw";
@@ -121,7 +144,9 @@
           btn.className = "disconnect"; btn.textContent = "Disconnect";
           btn.addEventListener("click", async () => {
             btn.disabled = true;
-            const { error } = await sb.auth.unlinkIdentity(id);
+            const { error } = p.custom
+              ? await sb.from("platform_links").delete().eq("platform", p.key).eq("user_id", user.id)
+              : await sb.auth.unlinkIdentity(id);
             if (error) { btn.disabled = false; return notice(friendly(error.message), "bad"); }
             notice(`${p.name} disconnected.`, "good");
             render((await sb.auth.getSession()).data.session);
@@ -130,6 +155,10 @@
           btn.className = "connect"; btn.textContent = `Connect ${p.name}`;
           btn.addEventListener("click", async () => {
             btn.disabled = true;
+            if (p.custom) {
+              if (!cfg.kickClientId) { btn.disabled = false; return notice("Kick isn't set up yet: add the Kick Client ID to account/config.js.", "bad"); }
+              return startKick();
+            }
             const { error } = await sb.auth.linkIdentity({
               provider: p.provider, options: { redirectTo: here, ...(p.scopes ? { scopes: p.scopes } : {}) },
             });

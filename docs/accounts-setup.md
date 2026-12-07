@@ -1,6 +1,6 @@
 # Accounts setup (Supabase)
 
-Race On Stream accounts are invite only. Each member gets exactly one invite code to give out, and each code works once. Members sign up with email and password plus a code, then connect Twitch and YouTube from the account page (`/account/`).
+Race On Stream accounts are invite only. Each member gets exactly one invite code to give out, and each code works once. Members sign up with email and password plus a code, then connect Twitch, YouTube and Kick from the account page (`/account/`).
 
 The site stays on GitHub Pages. Supabase (free tier) holds the logins and the invite codes.
 
@@ -38,14 +38,30 @@ Every provider below asks for the same **callback URL**. Supabase shows it on ea
 4. **Credentials > Create credentials > OAuth client ID**: Web application. Authorized redirect URI: the Supabase callback URL.
 5. Supabase **Authentication > Providers > Google**: turn on, paste the Client ID and secret.
 
-## 4. Try it
+## 4. Kick
+
+Kick has no ready-made Supabase sign-in, so a small Supabase Edge Function handles it. The Kick client secret lives only in that function.
+
+1. In Supabase **SQL Editor**, run `supabase/migrations/0002_platform_links.sql`.
+2. https://kick.com > Settings > **Developer** > create an app.
+   - Redirect URL: `https://timothyrmccaslin-sys.github.io/RoS/account/kick/`
+   - Scopes: read user information, read channel information, write to chat, subscribe to events.
+   - Copy the **Client ID** and **Client Secret**.
+3. Put the Client ID in `account/config.js` as `kickClientId` (it's public), or send it to me.
+4. Supabase **Edge Functions > Deploy a new function > Via editor**. Name it `kick-link`, replace the sample code with all of `supabase/functions/kick-link/index.ts`, and deploy. Leave "Verify JWT" on.
+5. Supabase **Edge Functions > Secrets**, add:
+   - `KICK_CLIENT_ID`: the Client ID
+   - `KICK_CLIENT_SECRET`: the Client Secret
+   - `KICK_REDIRECT_URI`: `https://timothyrmccaslin-sys.github.io/RoS/account/kick/`
+
+## 5. Try it
 
 1. Open `/account/`, choose **Join with a code**, use the owner code, sign up, confirm your email, sign in.
 2. Your own invite code shows on the account page. **Copy** gives a link that fills the code in.
-3. Connect Twitch and YouTube. Each one goes through that platform's sign-in and comes back to the account page.
+3. Connect Twitch, YouTube and Kick. Each one goes through that platform's sign-in and comes back to the account page.
 
 ## Notes
 
 - Signing in *with* Twitch or Google directly doesn't create an account: without a code the hook blocks it. Members create the account with email first, then connect platforms.
 - One platform account can only be connected to one member.
-- Reading chat and streaming to a member's channels will need the platform tokens kept on a server (the cloud VM). That's the next step; this page only links the accounts.
+- Kick tokens are stored server-side (table `platform_tokens`, readable only with the service role). Twitch and YouTube tokens aren't kept yet: reading chat and streaming to a member's channels will need them on a server. That's the next step; this page links the accounts.

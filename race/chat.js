@@ -2,7 +2,32 @@
 // - Twitch: anonymous read-only IRC over WebSocket (?twitch=channel). No login needed.
 // - Demo bot: fills the grid and sends commands so the screen is never empty (?demo=0 turns it off).
 // - Dev box: type as any user from the page itself (?dev).
-// YouTube and X need a server-side relay; they plug in here later.
+// - Kick: public chat over Kick's Pusher socket (?kickroom=<chatroom id>). No login needed.
+// YouTube needs a server-side relay; it plugs in here later.
+
+export function connectKick(chatroomId, onMessage, onStatus) {
+  // Kick's web chat runs on Pusher; the chatroom id is in kick.com/api/v2/channels/<slug> as chatroom.id
+  const url = "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false";
+  let ws, retry = 1000;
+  const open = () => {
+    ws = new WebSocket(url);
+    ws.onmessage = e => {
+      let msg; try { msg = JSON.parse(e.data); } catch { return; }
+      if (msg.event === "pusher:connection_established") {
+        ws.send(JSON.stringify({ event: "pusher:subscribe", data: { auth: "", channel: `chatrooms.${chatroomId}.v2` } }));
+        retry = 1000;
+        onStatus?.(`Reading Kick chat: room ${chatroomId}`);
+      } else if (msg.event === "pusher:ping") {
+        ws.send(JSON.stringify({ event: "pusher:pong", data: {} }));
+      } else if (msg.event === "App\\Events\\ChatMessageEvent") {
+        let d; try { d = typeof msg.data === "string" ? JSON.parse(msg.data) : msg.data; } catch { return; }
+        if (d?.sender?.username) onMessage({ platform: "kick", user: d.sender.username, text: d.content || "" });
+      }
+    };
+    ws.onclose = () => { onStatus?.("Kick chat disconnected, retrying"); setTimeout(open, retry); retry = Math.min(30000, retry * 2); };
+  };
+  open();
+}
 
 export function connectTwitch(channel, onMessage, onStatus) {
   const chan = channel.toLowerCase().replace(/^#/, "");
@@ -39,7 +64,7 @@ const NAMES = [
   "BlueFlagBen", "trackLimitsTina", "eau_rouge_enjoyer", "copse_corner", "SafetyCarSue", "LapOneLarry",
   "redmist_ray", "fastestlapfan",
 ];
-const PLATFORMS = ["twitch", "twitch", "youtube", "youtube", "x"];
+const PLATFORMS = ["twitch", "twitch", "youtube", "youtube", "kick", "kick"];
 
 export function demoBot(game, onMessage, speed = 1) {
   const pool = [...NAMES].sort(() => Math.random() - 0.5);

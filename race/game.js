@@ -2,7 +2,7 @@
 // join (chat types !join, up to 24) -> qualifying (one flying lap each) -> results -> next circuit.
 // 12 racers or fewer run one at a time; more than 12 run in waves of up to 6, starts spaced out.
 import { MapScene } from "./scene.js";
-import { connectTwitch, demoBot } from "./chat.js";
+import { connectTwitch, connectKick, demoBot } from "./chat.js";
 
 const Q = new URLSearchParams(location.search);
 const SPEED = Math.max(0.25, Math.min(20, Number(Q.get("speed")) || 1));
@@ -27,7 +27,7 @@ const MODES = {
 const TEAMS = {
   twitch:  { name: "Twitch",  color: "#9b5cff" },
   youtube: { name: "YouTube", color: "#ff3b30" },
-  x:       { name: "X",       color: "#dfe6f0" },
+  kick:    { name: "Kick",    color: "#53fc18" },
 };
 const BOOSTS = {
   1: { name: "Victory bonus", text: "Win the session for 150 channel points instead of 100", pace: 1, loss: 1, victory: 150 },
@@ -286,7 +286,10 @@ class Game {
 
   loadStandings() {
     try { this.standings = JSON.parse(localStorage.getItem("ros-standings")) || null; } catch { this.standings = null; }
-    if (!this.standings) this.standings = Object.fromEntries(Object.keys(TEAMS).map(k => [k, { pts: 0, cp: 0 }]));
+    this.standings = this.standings || {};
+    // keep exactly the current teams (X was replaced by Kick)
+    for (const k of Object.keys(this.standings)) if (!TEAMS[k]) delete this.standings[k];
+    for (const k of Object.keys(TEAMS)) this.standings[k] = this.standings[k] || { pts: 0, cp: 0 };
   }
   saveStandings() { try { localStorage.setItem("ros-standings", JSON.stringify(this.standings)); } catch {} }
   // 1st..3rd by championship points; no boosts until someone has scored
@@ -514,7 +517,7 @@ class Game {
       this.feedDirty = false;
       $("#feed").innerHTML = this.feed.map(m => m.sys
         ? `<p class="sys" style="${m.color ? `--c:${m.color}` : ""}">${esc(m.text)}</p>`
-        : `<p><span class="pf pf-${esc(m.platform)}">${m.platform === "youtube" ? "YT" : m.platform === "x" ? "X" : "TW"}</span><b>${esc(m.user)}</b> ${esc(m.text)}</p>`).join("");
+        : `<p><span class="pf pf-${esc(m.platform)}">${m.platform === "youtube" ? "YT" : m.platform === "kick" ? "KK" : "TW"}</span><b>${esc(m.user)}</b> ${esc(m.text)}</p>`).join("");
     }
   }
 }
@@ -534,6 +537,7 @@ await game.start();
 const onMessage = m => game.command(m);
 
 if (Q.get("twitch")) connectTwitch(Q.get("twitch"), onMessage, s => game.sys(s));
+if (Q.get("kickroom")) connectKick(Q.get("kickroom"), onMessage, s => game.sys(s));
 if (Q.get("demo") !== "0") demoBot(game, onMessage, SPEED);
 if (Q.has("dev")) {
   const f = $("#dev"); f.hidden = false;

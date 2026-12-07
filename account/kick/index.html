@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Race On Stream: Connecting Kick</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../account.css">
+</head>
+<body>
+  <main>
+    <section class="card">
+      <h1>Connecting Kick</h1>
+      <p id="msg" class="muted" role="status">One moment.</p>
+      <a href="../">Back to your account</a>
+    </section>
+  </main>
+  <script src="../config.js"></script>
+  <script src="../vendor/supabase.js"></script>
+  <script>
+  {
+    const cfg = window.ROS_CONFIG || {};
+    const msg = t => { document.getElementById("msg").textContent = t; };
+    const q = new URLSearchParams(location.search);
+    const state = sessionStorage.getItem("ros-kick-state");
+    const verifier = sessionStorage.getItem("ros-kick-verifier");
+    sessionStorage.removeItem("ros-kick-state"); sessionStorage.removeItem("ros-kick-verifier");
+    (async () => {
+      if (q.get("error")) return msg(`Kick said: ${q.get("error_description") || q.get("error")}`);
+      if (!q.get("code") || !state || q.get("state") !== state || !verifier) return msg("This link has expired. Go back and press Connect Kick again.");
+      const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { detectSessionInUrl: false } });
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return msg("Sign in to Race On Stream first, then connect Kick.");
+      const { data, error } = await sb.functions.invoke("kick-link", { body: { code: q.get("code"), verifier } });
+      if (error) {
+        let text = error.message;
+        try { text = (await error.context.json()).error || text; } catch {}
+        return msg(text);
+      }
+      location.replace(`../?linked=kick&as=${encodeURIComponent(data.username || "")}`);
+    })();
+  }
+  </script>
+</body>
+</html>

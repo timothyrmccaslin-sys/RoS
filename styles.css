@@ -404,7 +404,7 @@ kbd {
 }
 .pf-twitch { background: #9146ff; }
 .pf-yt { background: #e0261b; }
-.pf-x { background: #000; border: 1px solid #555; }
+.pf-kick { background: #53fc18; color: #0b0b0b; }
 
 .finish { text-align: center; border-top: 1px solid var(--line); }
 .finish h2 { margin-bottom: 14px; }

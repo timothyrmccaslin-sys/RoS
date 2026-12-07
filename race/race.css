@@ -145,7 +145,7 @@ body { font: 400 15px/1.35 "Saira Condensed", "Arial Narrow", sans-serif; color:
 }
 .pf-twitch { background: #9146ff; }
 .pf-youtube { background: #e0261b; }
-.pf-x { background: #000; outline: 1px solid #555; }
+.pf-kick { background: #53fc18; color: #0b0b0b; }
 
 .attrib {
   position: absolute; right: 32px; bottom: 10px; margin: 0;
