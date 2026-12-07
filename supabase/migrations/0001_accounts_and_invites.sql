@@ -93,6 +93,9 @@ grant usage on schema public to supabase_auth_admin;
 grant execute on function public.hook_require_invite(jsonb) to supabase_auth_admin;
 grant execute on function public.normalize_invite_code(text) to supabase_auth_admin;
 grant select on public.invite_codes to supabase_auth_admin;
+-- The hook runs as supabase_auth_admin, which row level security still applies to.
+drop policy if exists "auth hook reads codes" on public.invite_codes;
+create policy "auth hook reads codes" on public.invite_codes for select to supabase_auth_admin using (true);
 revoke execute on function public.hook_require_invite(jsonb) from authenticated, anon, public;
 
 -- ---------------------------------------------------------------- trigger
