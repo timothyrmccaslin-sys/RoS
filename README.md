@@ -37,3 +37,7 @@ Silverstone, Lusail and Yas Marina come from F1Dash and include buildings, roads
 URL options: `?twitch=channel` reads that Twitch chat (anonymous, read-only), `?demo=0` turns off the demo chat bot, `?dev` shows a box to type chat yourself, `?speed=4` runs the clock faster, `?join=60` sets the join window in seconds. Standings are kept in the browser for now.
 
 Three.js 0.160 is vendored in `race/vendor/three` (MIT).
+
+## Accounts (`account/`)
+
+Invite-only accounts on Supabase: sign up with email, password and an invite code; each member gets exactly one code to give out; connect Twitch, YouTube (Google) and X. Database rules are in `supabase/migrations/0001_accounts_and_invites.sql`; setup steps in `docs/accounts-setup.md`. The page shows a setup notice until `account/config.js` has the Supabase URL and anon key.

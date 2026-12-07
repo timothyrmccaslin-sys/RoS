@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Race On Stream: Account</title>
+  <meta name="theme-color" content="#0a0f1c">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="account.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="../">Race On Stream</a>
+    <a class="watch" href="../race/">Watch qualifying</a>
+  </header>
+
+  <main>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section id="setup" class="card" hidden>
+      <h1>Accounts aren't switched on yet</h1>
+      <p>The site needs its Supabase project details in <code>account/config.js</code>. The setup guide in <code>docs/accounts-setup.md</code> walks through it.</p>
+    </section>
+
+    <section id="signed-out" class="card" hidden>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-in" aria-selected="true" aria-controls="form-in">Sign in</button>
+        <button role="tab" id="tab-up" aria-selected="false" aria-controls="form-up">Join with a code</button>
+      </div>
+
+      <form id="form-in" role="tabpanel" aria-labelledby="tab-in">
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+        <button class="primary" type="submit">Sign in</button>
+        <button class="link" type="button" id="forgot">Forgot password</button>
+      </form>
+
+      <form id="form-up" role="tabpanel" aria-labelledby="tab-up" hidden>
+        <p class="lead">Race On Stream is invite only. Every member has one code to give out.</p>
+        <label>Invite code <input name="code" autocomplete="off" required placeholder="XXXXX-XXXXX" spellcheck="false"></label>
+        <label>Display name <input name="name" autocomplete="nickname" maxlength="40" required></label>
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" autocomplete="new-password" required minlength="8">
+          <span class="hint">At least 8 characters</span></label>
+        <button class="primary" type="submit">Create account</button>
+      </form>
+    </section>
+
+    <section id="signed-in" hidden>
+      <div class="card">
+        <p class="pre">Signed in</p>
+        <h1 id="who"></h1>
+        <p id="email" class="muted"></p>
+        <button class="link" id="signout" type="button">Sign out</button>
+      </div>
+
+      <div class="card">
+        <h2>Connected accounts</h2>
+        <p class="muted">Connect the channels you stream on. Your chat on each one becomes that platform's team.</p>
+        <ul id="connections" class="connections"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Your invite code</h2>
+        <p class="muted">You have one code. It works once, so give it to someone you want racing with you.</p>
+        <div class="code-row">
+          <output id="code" class="code"></output>
+          <button id="copy" type="button">Copy</button>
+        </div>
+        <p id="code-status" class="muted"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>
