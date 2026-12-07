@@ -63,6 +63,17 @@
         <ul id="connections" class="connections"></ul>
       </div>
 
+      <div id="studio" class="card" hidden>
+        <h2>Studio</h2>
+        <p class="muted">The studio runs the race on a cloud server and streams it to your Twitch channel, with your chat racing.</p>
+        <div class="studio-row">
+          <p><span id="st-state" class="st-state">Checking</span><span id="st-detail" class="muted"></span></p>
+          <button id="st-go" class="primary" type="button" hidden>Go live</button>
+          <button id="st-stop" class="disconnect" type="button" hidden>Stop stream</button>
+        </div>
+        <p id="st-err" class="muted"></p>
+      </div>
+
       <div class="card">
         <h2>Your invite code</h2>
         <p class="muted">You have one code. It works once, so give it to someone you want racing with you.</p>

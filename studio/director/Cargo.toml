@@ -1,0 +1,19 @@
+[package]
+name = "ros-studio"
+version = "0.1.0"
+edition = "2021"
+description = "Race On Stream studio: renders the race page headless and streams it to the member's Twitch channel"
+license = "MIT"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "time", "signal", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tower-http = { version = "0.6", features = ["cors"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

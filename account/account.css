@@ -56,6 +56,13 @@ button:disabled { opacity: .5; cursor: wait; }
 .connections .st.on { color: var(--good); }
 .connections button.disconnect { background: none; color: var(--muted); border: 1px solid var(--line); padding: 8px 14px; }
 
+.connections .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.studio-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.studio-row p { margin: 0; display: grid; }
+.st-state { font-size: 22px; font-weight: 600; letter-spacing: .06em; }
+.st-state.on { color: #ff4d4d; text-shadow: 0 0 10px rgba(255,77,77,.6); }
+.st-state.busy { color: var(--yellow); }
+#st-stop { background: none; color: var(--ink); border: 1px solid var(--line); padding: 8px 14px; }
 .code-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .code { font-size: 30px; letter-spacing: .14em; font-weight: 500; text-shadow: 0 0 10px rgba(170,200,255,.5); }
 .notice { padding: 12px 16px; border-left: 3px solid var(--yellow); background: var(--panel); margin: 0; }

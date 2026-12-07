@@ -4,7 +4,8 @@
   const $ = s => document.querySelector(s);
   const cfg = window.ROS_CONFIG || {};
   const PLATFORMS = [
-    { key: "twitch", provider: "twitch", name: "Twitch", color: "#9b5cff" },
+    // channel:read:stream_key lets the studio stream to the member's own channel
+    { key: "twitch", provider: "twitch", name: "Twitch", color: "#9b5cff", scopes: "channel:read:stream_key", streams: true },
     { key: "youtube", provider: "google", name: "YouTube", color: "#ff3b30",
       scopes: "https://www.googleapis.com/auth/youtube.readonly" },
     { key: "kick", custom: true, name: "Kick", color: "#53fc18" },
@@ -104,6 +105,52 @@
 
     $("#signout").addEventListener("click", () => sb.auth.signOut());
 
+    // ---- Studio: the cloud server that streams the race to your Twitch channel
+    const studio = (() => {
+      const base = (cfg.studioUrl || "").replace(/\/$/, "");
+      let session = null, timer = null;
+      const call = async (path, method = "GET") => {
+        const r = await fetch(base + path, { method, headers: { Authorization: `Bearer ${session.access_token}` } });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(body.error || `Studio replied ${r.status}`);
+        return body;
+      };
+      const STAGES = { idle: "Off air", starting: "Starting", screen: "Starting", browser: "Opening the race page",
+        encoder: "Starting the encoder", live: "Live", restarting: "Reconnecting" };
+      const paint = s => {
+        $("#st-state").textContent = STAGES[s.stage] || s.stage;
+        $("#st-state").className = `st-state ${s.live ? (s.stage === "live" ? "on" : "busy") : ""}`;
+        const since = s.live && s.since ? ` since ${new Date(s.since * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "";
+        $("#st-detail").textContent = s.live ? `twitch.tv/${s.channel}${since}${s.restarts ? `, reconnected ${s.restarts} time${s.restarts > 1 ? "s" : ""}` : ""}` : "";
+        $("#st-go").hidden = s.live; $("#st-stop").hidden = !s.live;
+        $("#st-err").textContent = s.live && s.last_error ? `Last problem: ${s.last_error}` : "";
+      };
+      const poll = async () => {
+        try { paint(await call("/api/status")); }
+        catch (e) { $("#st-state").textContent = "Can't reach the studio"; $("#st-detail").textContent = e.message; }
+      };
+      $("#st-go").addEventListener("click", async e => {
+        e.target.disabled = true;
+        try { await call("/api/live", "POST"); notice("Going live. It takes about 15 seconds to show on Twitch.", "good"); }
+        catch (err) { notice(err.message, "bad"); }
+        e.target.disabled = false; poll();
+      });
+      $("#st-stop").addEventListener("click", async e => {
+        e.target.disabled = true;
+        try { await call("/api/stop", "POST"); notice("Stream stopped.", "good"); }
+        catch (err) { notice(err.message, "bad"); }
+        e.target.disabled = false; poll();
+      });
+      return {
+        refresh(s) {
+          session = s;
+          $("#studio").hidden = !base || !s;
+          clearInterval(timer);
+          if (base && s) { poll(); timer = setInterval(poll, 5000); }
+        },
+      };
+    })();
+
     $("#copy").addEventListener("click", async () => {
       const code = $("#code").textContent;
       const link = `${location.origin}${location.pathname}?code=${encodeURIComponent(code)}`;
@@ -132,6 +179,8 @@
         sb.from("platform_links").select("platform, username"),
       ]);
       const identities = ids?.identities || [];
+      const { data: streaming } = await sb.rpc("my_streaming");
+      const ready = new Set((streaming || []).filter(s => s.ready).map(s => s.platform));
       const list = $("#connections");
       list.replaceChildren(...PLATFORMS.map(p => {
         const link = p.custom ? (links || []).find(l => l.platform === p.key) : null;
@@ -144,7 +193,21 @@
         const handle = id?.identity_data?.preferred_username || id?.identity_data?.user_name
           || id?.identity_data?.name || id?.identity_data?.full_name || id?.identity_data?.email;
         st.textContent = id ? `Connected${handle ? ` as ${handle}` : ""}` : "Not connected";
+        if (id && p.streams) st.textContent += ready.has(p.key) ? ". Studio can stream here." : ". Studio can't stream here yet.";
         nm.append(st);
+        const actions = document.createElement("span"); actions.className = "actions";
+        if (id && p.streams && !ready.has(p.key)) {
+          const allow = document.createElement("button");
+          allow.type = "button"; allow.className = "connect"; allow.textContent = "Allow streaming";
+          allow.addEventListener("click", async () => {
+            allow.disabled = true;
+            sessionStorage.setItem("ros-want-key", p.provider);
+            // signs in again through the linked Twitch account, this time asking for the stream key scope
+            const { error } = await sb.auth.signInWithOAuth({ provider: p.provider, options: { redirectTo: here, scopes: p.scopes } });
+            if (error) { allow.disabled = false; sessionStorage.removeItem("ros-want-key"); notice(friendly(error.message), "bad"); }
+          });
+          actions.append(allow);
+        }
         const btn = document.createElement("button");
         btn.type = "button";
         if (id) {
@@ -166,13 +229,15 @@
               if (!cfg.kickClientId) { btn.disabled = false; return notice("Kick isn't set up yet: add the Kick Client ID to account/config.js.", "bad"); }
               return startKick();
             }
+            if (p.streams) sessionStorage.setItem("ros-want-key", p.provider);
             const { error } = await sb.auth.linkIdentity({
               provider: p.provider, options: { redirectTo: here, ...(p.scopes ? { scopes: p.scopes } : {}) },
             });
             if (error) { btn.disabled = false; notice(friendly(error.message), "bad"); }
           });
         }
-        li.append(sw, nm, btn);
+        actions.append(btn);
+        li.append(sw, nm, actions);
         return li;
       }));
     }
@@ -184,7 +249,20 @@
           notice(error ? friendly(error.message) : "Password updated.", error ? "bad" : "good"));
       }
       // let the auth callback finish before querying
-      setTimeout(() => render(session), 0);
+      setTimeout(async () => {
+        const want = sessionStorage.getItem("ros-want-key");
+        if (want && session?.provider_token) {
+          sessionStorage.removeItem("ros-want-key");
+          notice("Saving your Twitch stream key for the studio...");
+          const { data, error } = await sb.functions.invoke("twitch-key", {
+            body: { provider_token: session.provider_token, provider_refresh_token: session.provider_refresh_token },
+          });
+          const msg = error ? (await error.context?.json?.().catch(() => null))?.error || error.message : null;
+          notice(msg ? msg : `The studio can now stream to twitch.tv/${data.username}.`, msg ? "bad" : "good");
+        }
+        render(session);
+        studio.refresh(session);
+      }, 0);
     });
   }
 }
