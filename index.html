@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Race On Stream</title>
+  <meta name="description" content="Type !join in chat, get a car, and race everyone watching on real circuits.">
+  <meta name="theme-color" content="#14171d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,500;0,700;1,700;1,800&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#how">Skip to how it works</a>
+
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Race On Stream home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#helmet"/></svg>
+      <span>Race On Stream</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#tracks">Tracks</a>
+      <a href="#platforms">Platforms</a>
+    </nav>
+    <div class="look-switch" role="group" aria-label="Visual direction">
+      <button type="button" data-look="night" aria-pressed="true">Night race</button>
+      <button type="button" data-look="pitboard" aria-pressed="false">Pit board</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="status"><span class="dot" aria-hidden="true"></span> Green flag, lap <span id="lap">7</span> of 24</p>
+        <h1 id="hero-title" class="hero-title">
+          <span>Race</span>
+          <span>On</span>
+          <span>Stream</span>
+        </h1>
+        <p class="lede">Type <kbd>!join</kbd> in chat and you get a car on the grid. Everyone watching races everyone else, live, on real circuits.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="#how">See how a race works</a>
+          <a class="btn btn-ghost" href="#tracks">Browse the tracks</a>
+        </div>
+      </div>
+
+      <div class="hero-live" aria-label="Example race in progress">
+        <div class="track-wrap">
+          <svg id="track" class="track" viewBox="40 10 530 370" role="img" aria-label="Stylised circuit with cars racing">
+            <path id="circuit" class="circuit-base"
+              d="M 120 330 L 420 330 C 470 330 500 315 520 280 L 545 230 C 560 200 550 170 520 160 L 430 135 C 400 127 392 105 410 85 L 430 62 C 445 45 430 25 405 28 L 250 45 C 215 49 200 70 210 100 L 222 140 C 230 168 210 185 180 180 L 120 170 C 80 164 55 190 60 230 L 66 290 C 70 315 90 330 120 330 Z"/>
+            <path class="circuit-kerb" d="M 120 330 L 420 330 C 470 330 500 315 520 280 L 545 230 C 560 200 550 170 520 160 L 430 135 C 400 127 392 105 410 85 L 430 62 C 445 45 430 25 405 28 L 250 45 C 215 49 200 70 210 100 L 222 140 C 230 168 210 185 180 180 L 120 170 C 80 164 55 190 60 230 L 66 290 C 70 315 90 330 120 330 Z"/>
+            <line class="start-line" x1="160" y1="318" x2="160" y2="342"/>
+            <text class="sector-label" x="330" y="360">S1</text>
+            <text class="sector-label" x="470" y="110">S2</text>
+            <text class="sector-label" x="90" y="150">S3</text>
+            <g id="cars"></g>
+          </svg>
+        </div>
+        <ol id="tower" class="tower" aria-label="Live timing"></ol>
+      </div>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-title">
+      <h2 id="how-title">How a race works</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num" aria-hidden="true">1</span>
+          <h3>Join from chat</h3>
+          <p>Type <kbd>!join</kbd> while the grid is open. Your username goes on a car with its own number and colours.</p>
+        </li>
+        <li>
+          <span class="step-num" aria-hidden="true">2</span>
+          <h3>Set a qualifying lap</h3>
+          <p>One flying lap decides where you start. Fastest lap of the session goes purple on the timing tower.</p>
+        </li>
+        <li>
+          <span class="step-num" aria-hidden="true">3</span>
+          <h3>Make the calls</h3>
+          <p><kbd>!push</kbd> to attack, <kbd>!save</kbd> to manage tyres, <kbd>!pit</kbd> when they're gone. Timing decides the race.</p>
+        </li>
+        <li>
+          <span class="step-num" aria-hidden="true">4</span>
+          <h3>Take the flag</h3>
+          <p>Results post to chat when the chequered flag drops. Points carry across the season.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="tracks" class="tracks" aria-labelledby="tracks-title">
+      <div class="section-head">
+        <h2 id="tracks-title">Real circuits</h2>
+        <p>Layouts are built from real track geometry and historical lap data, so the fast way round is the real fast way round.</p>
+      </div>
+      <ul class="track-list">
+        <li>
+          <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M15 62 L90 62 C104 62 108 52 102 44 L86 24 C80 16 70 14 62 20 L40 36 C32 42 22 38 20 30 L18 22 C16 14 8 16 8 26 L8 52 C8 58 10 62 15 62 Z"/></svg>
+          <h3>Temple of Speed</h3>
+          <p>Long straights, heavy braking, slipstream fights.</p>
+          <span class="tag">Low downforce</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M20 66 L60 66 C70 66 74 60 78 52 L96 18 C100 10 94 6 86 10 L60 24 C52 28 46 26 44 18 L42 12 C40 6 30 8 28 16 L14 54 C11 62 14 66 20 66 Z"/></svg>
+          <h3>Forest Ardennes</h3>
+          <p>Elevation, a famous climbing left-right, weather that changes mid-lap.</p>
+          <span class="tag">Mixed</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M30 60 L88 66 C100 67 108 58 104 48 L98 34 C96 28 100 22 106 20 C112 18 110 10 102 10 L44 12 C36 12 34 20 40 24 L50 30 C56 34 52 42 44 42 L22 42 C12 42 10 56 30 60 Z"/></svg>
+          <h3>Airfield Classic</h3>
+          <p>Fast sweeping corners where a clean line is worth more than bravery.</p>
+          <span class="tag">High speed</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M12 40 C12 20 30 12 50 16 L70 20 C78 22 82 16 90 14 C104 10 112 22 106 32 L96 46 C90 54 96 62 88 66 L40 68 C22 68 12 58 12 40 Z"/></svg>
+          <h3>Harbour Streets</h3>
+          <p>Walls on both sides, no run-off, overtakes that have to be earned.</p>
+          <span class="tag">Street circuit</span>
+        </li>
+      </ul>
+    </section>
+
+    <section id="platforms" class="platforms" aria-labelledby="platforms-title">
+      <div class="section-head">
+        <h2 id="platforms-title">One grid, every chat</h2>
+        <p>The race streams to Twitch, YouTube and X at the same time. Viewers on each platform join the same grid and race each other.</p>
+      </div>
+      <div class="chat-feed" aria-label="Example chat">
+        <p><span class="pf pf-twitch">Twitch</span><b>apexhunter_92</b> !join</p>
+        <p><span class="pf pf-yt">YouTube</span><b>LateBraker</b> !join</p>
+        <p><span class="pf pf-x">X</span><b>@kerbcrawler</b> !join</p>
+        <p class="sys">Grid: 18 of 20 cars. Lights out in 0:42.</p>
+        <p><span class="pf pf-twitch">Twitch</span><b>apexhunter_92</b> !push</p>
+        <p><span class="pf pf-yt">YouTube</span><b>LateBraker</b> !pit softs</p>
+      </div>
+    </section>
+
+    <section class="finish" aria-labelledby="finish-title">
+      <h2 id="finish-title">Grid opens soon</h2>
+      <p>The game is in the garage. This page is the first lap: it sets the look before the racing gets built.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Race On Stream. Built for live chat.</p>
+  </footer>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="helmet" viewBox="0 0 40 40">
+      <path d="M6 24 C6 12 14 5 24 5 C32 5 37 11 37 19 L37 27 C37 31 34 34 30 34 L12 34 C8 34 6 30 6 24 Z" fill="currentColor"/>
+      <path d="M20 16 L36 16 L36 24 L22 24 C19 24 18 22 18 20 C18 18 18.5 16 20 16 Z" fill="var(--visor, #0d0f13)"/>
+      <path d="M8 27 L30 27" stroke="var(--stripe, #e33b2e)" stroke-width="3"/>
+    </symbol>
+  </svg>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

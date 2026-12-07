@@ -1,0 +1,16 @@
+# Race On Stream
+
+Landing page for Race On Stream, where viewers in a Twitch, YouTube or X chat type `!join`, get a car, and race each other on real circuits.
+
+Static site with no build step: `index.html`, `styles.css`, `app.js`. Open `index.html` in a browser or serve it with GitHub Pages.
+
+## Visual directions
+
+Two directions are on the page so we can pick one before building the game:
+
+- **Night race** (default): floodlit asphalt, kerb red and white, timing colours (purple for fastest, green for personal best).
+- **Pit board**: stencil type, yellow on carbon, hazard-stripe kerbs.
+
+Switch with the toggle in the header, or link straight to one with `?look=night` or `?look=pitboard`.
+
+The hero is designed to fit a 1280x720 frame for the 24/7 stream.
