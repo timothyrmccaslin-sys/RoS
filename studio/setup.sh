@@ -11,7 +11,7 @@ ENVF=/etc/ros-studio.env
 
 echo "== Packages"
 sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb ffmpeg git curl build-essential pkg-config \
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb ffmpeg pulseaudio pulseaudio-utils git curl build-essential pkg-config \
   fonts-noto-core fonts-noto-color-emoji debian-keyring debian-archive-keyring apt-transport-https netfilter-persistent
 command -v chromium >/dev/null || sudo snap install chromium
 if ! command -v caddy >/dev/null; then
@@ -58,6 +58,8 @@ Wants=network-online.target
 [Service]
 User=$USER
 EnvironmentFile=$ENVF
+# PulseAudio (the browser's sound for the stream) needs the user's runtime dir
+Environment=XDG_RUNTIME_DIR=/run/user/$(id -u)
 ExecStart=/usr/local/bin/ros-studio
 Restart=always
 RestartSec=3
@@ -65,6 +67,7 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target
 UNIT
+sudo loginctl enable-linger "$USER"
 sudo systemctl daemon-reload
 sudo systemctl enable --now ros-studio
 sudo systemctl restart ros-studio

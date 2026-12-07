@@ -4,6 +4,7 @@
 // In qualifying 12 racers or fewer run one at a time; more than 12 run in waves of up to 6.
 import { MapScene } from "./scene.js";
 import { connectTwitch, connectKick, demoBot } from "./chat.js";
+import { startMusic, music, nowPlaying } from "./music.js";
 
 const Q = new URLSearchParams(location.search);
 // Teams are switched off for now: Twitch only. Add ?teams to the URL to bring them back.
@@ -429,6 +430,10 @@ class Game {
       this.sys(`${r.name}: ${MODES[r.mode].label.toLowerCase()} mode.`, r.color);
       return;
     }
+    if (cmd === "!song") {
+      const np = nowPlaying();
+      return np && this.nag(user, `Now playing: ${np}, on Audius.`);
+    }
     if (cmd === "!pit") {
       if (!r) return this.nag(user, "Type !join when the grid is open to get a car.");
       if (this.phase !== "race") return this.nag(user, "Pit stops open in the race.");
@@ -607,6 +612,12 @@ class Game {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, this.overlay.width, this.overlay.height);
     g.drawImage(this.trackLayer, 0, 0);
+    if (music.bass > 0.01) {
+      // the neon line breathes with the bass of the music
+      g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(1, music.bass * 0.6);
+      g.drawImage(this.trackLayer, 0, 0);
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (["grid", "race", "podium"].includes(this.phase)) return this.drawRace(g, sc);
     if (this.phase !== "quali") return;
@@ -803,6 +814,8 @@ window.ros = game;
 await document.fonts?.ready;
 await game.start();
 const onMessage = m => game.command(m);
+// music: ?autoplay starts it without a click (the studio's browser allows that)
+startMusic($("#music"), { autoplay: Q.has("autoplay"), announce: t => game.sys(`Now playing: ${t.title} by ${t.artist}`) });
 
 if (Q.get("twitch")) connectTwitch(Q.get("twitch"), onMessage, s => game.sys(s));
 $("#teams").hidden = !TEAMS_ON;

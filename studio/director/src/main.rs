@@ -6,7 +6,7 @@
 //!
 //!   Xvfb (virtual 1280x720 screen)
 //!     -> Chromium in kiosk mode showing race/?twitch=<their channel>&demo=0
-//!     -> FFmpeg: x11grab + silent audio -> H.264/AAC -> RTMP to Twitch
+//!     -> FFmpeg: x11grab + the browser's sound (PulseAudio null sink) -> H.264/AAC -> RTMP
 //!
 //! If any of the three exits, all are restarted with a growing back-off.
 //! The stream key never leaves the server and is masked in every log line.
@@ -44,6 +44,7 @@ struct Config {
     origin: String,
     dev_token: Option<String>,
     dev_key: Option<String>,
+    audio: bool,
 }
 
 impl Config {
@@ -67,6 +68,7 @@ impl Config {
             origin: get("ALLOWED_ORIGIN", "https://timothyrmccaslin-sys.github.io"),
             dev_token: env::var("DEV_TOKEN").ok().filter(|v| !v.is_empty()),
             dev_key: env::var("DEV_STREAM_KEY").ok().filter(|v| !v.is_empty()),
+            audio: get("AUDIO", "pulse") != "none",
         }
     }
 }
@@ -257,6 +259,27 @@ async fn stream_key(app: &App, user: &str) -> Result<(String, String), Response>
     }
 }
 
+/// Starts the user's PulseAudio if needed and makes sure the "ros" null sink exists.
+async fn pulse_ready() -> bool {
+    let ok = |c: &mut Command| {
+        let fut = c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+        async move { fut.await.map(|s| s.success()).unwrap_or(false) }
+    };
+    if !ok(Command::new("pulseaudio").arg("--check")).await
+        && !ok(Command::new("pulseaudio").args(["--start", "--exit-idle-time=-1"])).await
+    {
+        return false;
+    }
+    let sinks = Command::new("pactl").args(["list", "short", "sinks"]).output().await;
+    let has = sinks.map(|o| String::from_utf8_lossy(&o.stdout).lines().any(|l| l.split('\t').nth(1) == Some("ros"))).unwrap_or(false);
+    if !has
+        && !ok(Command::new("pactl").args(["load-module", "module-null-sink", "sink_name=ros", "sink_properties=device.description=ros"])).await
+    {
+        return false;
+    }
+    ok(Command::new("pactl").args(["set-default-sink", "ros"])).await
+}
+
 fn now_secs() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
@@ -327,14 +350,21 @@ async fn run_once(app: &Shared, key: &str, login: &str, circuit: Option<&str>) -
     };
     sleep(Duration::from_secs(1)).await;
 
+    // Audio: the browser plays into a PulseAudio null sink; FFmpeg records its monitor.
+    let audio = cfg.audio && pulse_ready().await;
+    if cfg.audio && !audio {
+        note(app, "PulseAudio unavailable, streaming silence".into()).await;
+    }
+
     set_stage("browser").await;
-    let mut url = format!("{}?twitch={}&demo=0", cfg.race_url, login);
+    let mut url = format!("{}?twitch={}&demo=0&autoplay", cfg.race_url, login);
     if let Some(c) = circuit {
         url.push_str(&format!("&circuit={c}"));
     }
     let profile = env::var("CHROME_PROFILE").unwrap_or_else(|_| "/tmp/ros-studio-chrome".into());
     let mut chrome = match Command::new(&cfg.chrome)
         .env("DISPLAY", &disp)
+        .env("PULSE_SINK", "ros")
         .args([
             "--kiosk",
             "--no-first-run",
@@ -374,7 +404,11 @@ async fn run_once(app: &Shared, key: &str, login: &str, circuit: Option<&str>) -
         .args(["-hide_banner", "-loglevel", "warning", "-stats_period", "30", "-nostdin", "-y"])
         .args(["-thread_queue_size", "512", "-f", "x11grab", "-draw_mouse", "0", "-framerate", &fps])
         .args(["-video_size", "1280x720", "-i", &format!("{disp}.0")])
-        .args(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"])
+        .args(if audio {
+            vec!["-thread_queue_size", "1024", "-f", "pulse", "-i", "ros.monitor"]
+        } else {
+            vec!["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+        })
         .args(["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"])
         .args(["-b:v", &b, "-maxrate", &b, "-bufsize", &buf, "-g", &gop, "-keyint_min", &gop, "-sc_threshold", "0"])
         .args(["-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-f", "flv", &out])

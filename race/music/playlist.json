@@ -1,0 +1,274 @@
+{
+  "name": "Race On Stream",
+  "source": "Audius",
+  "note": "Edit freely: each entry needs an Audius track id (from api.audius.co). Order here is the play order when shuffle is off.",
+  "alternatives": [
+    {
+      "name": "Darksynth Essentials",
+      "by": "@AudiusPlaylists",
+      "url": "https://audius.co/AudiusPlaylists/playlist/darksynth-essentials-29308"
+    },
+    {
+      "name": "Drum & Bass: Essentials",
+      "by": "@AudiusPlaylists",
+      "url": "https://audius.co/AudiusPlaylists/playlist/drum-bass-essentials-41795"
+    },
+    {
+      "name": "Synthwave / Cyberpunk",
+      "by": "@nightridefm",
+      "url": "https://audius.co/nightridefm/playlist/synthwave--cyberpunk-2499"
+    }
+  ],
+  "tracks": [
+    {
+      "id": "73BO7",
+      "title": "Odyssey ft. Tolberto",
+      "artist": "Arimyth",
+      "handle": "arimyth",
+      "genre": "Electronic",
+      "duration": 297,
+      "artwork": "https://v.monophonic.digital/content/QmWMeN1weoLLpfUD5CiDWcGLou6r8ukjki8sV1sniU2sy6/480x480.jpg",
+      "permalink": "https://audius.co/arimyth/odyssey-ft-tolberto-1"
+    },
+    {
+      "id": "k9MXK",
+      "title": "TWERL & Team EZY - Break My Mind",
+      "artist": "TWERL",
+      "handle": "twerlbeats",
+      "genre": "Electronic",
+      "duration": 140,
+      "artwork": "https://audius-content-10.figment.io/content/QmSQaMDdngb1GHxB58SEdtqzhGuJmgeJ7cQe7kZiguDSCh/480x480.jpg",
+      "permalink": "https://audius.co/twerlbeats/twerl-team-ezy-break-my-mind"
+    },
+    {
+      "id": "42a5pBd",
+      "title": "Instant Death",
+      "artist": "IXAM",
+      "handle": "MVXC",
+      "genre": "Drum & Bass",
+      "duration": 204,
+      "artwork": "https://v.monophonic.digital/content/01JZNNVAN4WJAN2VGHRXHHV4KQ/480x480.jpg",
+      "permalink": "https://audius.co/MVXC/instant-death"
+    },
+    {
+      "id": "Q4Kb1",
+      "title": "Killer Intent (feat. Megan McDuffee)",
+      "artist": "Elay Arson",
+      "handle": "elayarson",
+      "genre": "Electronic",
+      "duration": 251,
+      "artwork": "https://audius-content-2.figment.io/content/QmQjBPZFYApYPNmbH28NVCrWP7wG4u9RXjR7LeTVg4H2n6/480x480.jpg",
+      "permalink": "https://audius.co/elayarson/killer-intent-feat.-megan-mcduffee-100797"
+    },
+    {
+      "id": "mkABw",
+      "title": "Think About It",
+      "artist": "Broey.",
+      "handle": "broeybeats",
+      "genre": "Drum & Bass",
+      "duration": 170,
+      "artwork": "https://val005.open-audio-validator.com/content/QmNugBZTkgn5DTxiGBrCW2qXUEdgMLWziNWmzu5ARNyrvx/480x480.jpg",
+      "permalink": "https://audius.co/broeybeats/think-about-it"
+    },
+    {
+      "id": "Ra1ZWAX",
+      "title": "Melt Your Output",
+      "artist": "REZDRIVE",
+      "handle": "rezdrive",
+      "genre": "Dubstep",
+      "duration": 183,
+      "artwork": "https://audius-content-2.figment.io/content/01JZJ8PKBDYGPFZ6WF9FVEP7F7/480x480.jpg",
+      "permalink": "https://audius.co/rezdrive/melt-your-output"
+    },
+    {
+      "id": "4kqOzME",
+      "title": "NAKU - ICYX (Original Mix)",
+      "artist": "ICYX",
+      "handle": "icyxoficial",
+      "genre": "Electronic",
+      "duration": 234,
+      "artwork": "https://audius.rickyrombo.com/content/01K3PAJXRBF0SE9P1VG3PWXW57/480x480.jpg",
+      "permalink": "https://audius.co/icyxoficial/naku-icyx-original-mix"
+    },
+    {
+      "id": "0d4Ak",
+      "title": "RESURGENCE",
+      "artist": "HXRBINGER",
+      "handle": "HXRBINGER",
+      "genre": "Electronic",
+      "duration": 207,
+      "artwork": "https://v.monophonic.digital/content/QmVxmBabv3rEUVDjr6EK3pKrTi8mGfVYXtQBqwcDNaGW13/480x480.jpg",
+      "permalink": "https://audius.co/HXRBINGER/resurgence-391322"
+    },
+    {
+      "id": "R9AzR",
+      "title": "OPERATOR",
+      "artist": "Vulture",
+      "handle": "Vulturex",
+      "genre": "Drum & Bass",
+      "duration": 280,
+      "artwork": "https://val010.open-audio-validator.com/content/QmcrnF5LdQHLmMHGP6gpVhKbfUx44bbuRhUeTcqf1aGeej/480x480.jpg",
+      "permalink": "https://audius.co/Vulturex/operator-394117"
+    },
+    {
+      "id": "Lj3WB",
+      "title": "Cyberpunk",
+      "artist": "Extra Terra",
+      "handle": "ExtraTerraMusic",
+      "genre": "Electronic",
+      "duration": 218,
+      "artwork": "https://audius-content-6.figment.io/content/QmXjQF3TyVwGsyyC6dBbmdhe24VbQgoLLCdzoQ8aWRrBo6/480x480.jpg",
+      "permalink": "https://audius.co/ExtraTerraMusic/cyberpunk-38133"
+    },
+    {
+      "id": "PjQX5",
+      "title": "LICK & Calavania - IN THE DARK",
+      "artist": "IAMLICK",
+      "handle": "IAMLICK",
+      "genre": "Electronic",
+      "duration": 168,
+      "artwork": "https://audius-creator-4.theblueprint.xyz/content/QmayExmXtiTv527MA69vUnLBH3qxwtxxrPPrcnBaNPiXj7/480x480.jpg",
+      "permalink": "https://audius.co/IAMLICK/lick-calavania-in-the-dark-1"
+    },
+    {
+      "id": "Y6aMlVr",
+      "title": "EmZee & Yimura - SlaughterHouse",
+      "artist": "EmZee",
+      "handle": "EmZee",
+      "genre": "Drum & Bass",
+      "duration": 270,
+      "artwork": "https://audius-creator-16.theblueprint.xyz/content/01JZ5EG6V0KN72030CCD73S9P3/480x480.jpg",
+      "permalink": "https://audius.co/EmZee/emzee-yimura-slaughterhouse"
+    },
+    {
+      "id": "ENExOv7",
+      "title": "Nocturnal Daylight",
+      "artist": "MAZRUS",
+      "handle": "mazrusmusic",
+      "genre": "Electronic",
+      "duration": 247,
+      "artwork": "https://audius-content-2.figment.io/content/01KA2BZ989CGG6YCMNP9HMSRF4/480x480.jpg",
+      "permalink": "https://audius.co/mazrusmusic/nocturnal-daylight"
+    },
+    {
+      "id": "q4m30QB",
+      "title": "Louder",
+      "artist": "Sofasound",
+      "handle": "sofasound",
+      "genre": "House",
+      "duration": 181,
+      "artwork": "https://audius-creator-1.theblueprint.xyz/content/01K3V598SP6YS7W7K8W6WRZCQB/480x480.jpg",
+      "permalink": "https://audius.co/sofasound/louder"
+    },
+    {
+      "id": "nV4AB",
+      "title": "Shadow Walker",
+      "artist": "Synth Ryder",
+      "handle": "synthrydermusic",
+      "genre": "Electronic",
+      "duration": 261,
+      "artwork": "https://cn1.mainnet.audiusindex.org/content/QmXqLnAhv87cypBGankegZBt4QkyCrunhrEMU6kU7QaUCm/480x480.jpg",
+      "permalink": "https://audius.co/synthrydermusic/shadow-walker-3416"
+    },
+    {
+      "id": "bdqaK",
+      "title": "Bad Robot",
+      "artist": "Stonx Music",
+      "handle": "Stonx_Music",
+      "genre": "Drum & Bass",
+      "duration": 231,
+      "artwork": "https://audius-creator-9.theblueprint.xyz/content/QmQenCHix3ATHStpnprhsMkTiDXQxz8ovNJa5ya3oyhUJm/480x480.jpg",
+      "permalink": "https://audius.co/Stonx_Music/bad-robot-1"
+    },
+    {
+      "id": "9237O",
+      "title": "Internet Of Things",
+      "artist": "Arimyth",
+      "handle": "arimyth",
+      "genre": "Electronic",
+      "duration": 279,
+      "artwork": "https://audius-creator-5.theblueprint.xyz/content/QmRy9anYPY5N7rV61o58MQ2oPz65pSnaQCegYQo8DEwm6H/480x480.jpg",
+      "permalink": "https://audius.co/arimyth/internet-of-things-279411"
+    },
+    {
+      "id": "2lW9K",
+      "title": "Unisoner - Cyberpsychosis",
+      "artist": "Unisoner",
+      "handle": "unisonermusic",
+      "genre": "Downtempo",
+      "duration": 188,
+      "artwork": "https://audius-discovery-3.altego.net/content/QmSUV7YP4aos45dDefaQWNE8ANpLaoMQ4f2XTFrrsKEAac/480x480.jpg",
+      "permalink": "https://audius.co/unisonermusic/unisoner-cyberpsychosis-311334"
+    },
+    {
+      "id": "oKoOYd",
+      "title": "SNAILS - Is This Even Dubstep!?",
+      "artist": "SNAILS",
+      "handle": "snailmusic",
+      "genre": "Dubstep",
+      "duration": 163,
+      "artwork": "https://audius-figment-1-validator-18.figment.io/content/01H8FE0793XRAEZRAYAFSFPG8J/480x480.jpg",
+      "permalink": "https://audius.co/snailmusic/snails-is-this-even-dubstep"
+    },
+    {
+      "id": "8Y87p",
+      "title": "Korro - Night Drive",
+      "artist": "Korro",
+      "handle": "MrKorrupto",
+      "genre": "Drum & Bass",
+      "duration": 159,
+      "artwork": "https://v.monophonic.digital/content/QmXooy5PWwJwcz5b7Gaan3xtmYYMEXBXXAk1bPLgsh8gNt/480x480.jpg",
+      "permalink": "https://audius.co/MrKorrupto/korro-night-drive"
+    },
+    {
+      "id": "qb7az",
+      "title": "Sirens and Screams",
+      "artist": "Chypriann",
+      "handle": "chypriann_music",
+      "genre": "Electronic",
+      "duration": 188,
+      "artwork": "https://val018.open-audio-validator.com/content/QmV6bsyVsvJcfM8xziH6vcAcpmhdqovb39YkCgLg13S3J2/480x480.jpg",
+      "permalink": "https://audius.co/chypriann_music/sirens-and-screams"
+    },
+    {
+      "id": "5jlRGNX",
+      "title": "Aetheria",
+      "artist": "EmZee",
+      "handle": "EmZee",
+      "genre": "Drum & Bass",
+      "duration": 329,
+      "artwork": "https://val001.open-audio-validator.com/content/01JZ37W0V9X7SSVCMXNQYMZ3Q5/480x480.jpg",
+      "permalink": "https://audius.co/EmZee/aetheria"
+    },
+    {
+      "id": "lVv9G",
+      "title": "'80s Love (feat. King Protea)",
+      "artist": "Moonrunner83",
+      "handle": "moonrunner83",
+      "genre": "Electronic",
+      "duration": 210,
+      "artwork": "https://val010.open-audio-validator.com/content/QmWnQ5fsF7ciyVQGvFuCsgN59u8pXKRD5KCdhvKH2rShk9/480x480.jpg",
+      "permalink": "https://audius.co/moonrunner83/80s-love-feat-king-protea"
+    },
+    {
+      "id": "RabEQ",
+      "title": "Back from the Tunnel feat. Bayawaka",
+      "artist": "Mad Zach",
+      "handle": "madzachofficial",
+      "genre": "Electronic",
+      "duration": 301,
+      "artwork": "https://val010.open-audio-validator.com/content/Qmeofjrv7shenrig3c2ayUfEijNkCecGagu5ePLsz7tzGP/480x480.jpg",
+      "permalink": "https://audius.co/madzachofficial/back-from-the-tunnel-feat-bayawaka"
+    },
+    {
+      "id": "l4843wZ",
+      "title": "Torch Bearers",
+      "artist": "Zaiaku",
+      "handle": "TheZaiaku",
+      "genre": "Drum & Bass",
+      "duration": 293,
+      "artwork": "https://audius-content-6.figment.io/content/baeaaaiqsedd2bzffrcplhsnxvgdlodkzlefusx54tbnuwi4fv246df6hybzkq/480x480.jpg",
+      "permalink": "https://audius.co/TheZaiaku/torch-bearers"
+    }
+  ]
+}

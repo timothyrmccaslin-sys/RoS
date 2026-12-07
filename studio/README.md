@@ -7,13 +7,13 @@ Twitch channel around the clock, with your Twitch chat racing. Your PC only pres
 ```
 account page ──Go live──▶ studio server (Oracle free VM)
                             ros-studio (Rust) checks your sign-in, reads your stream key
-                            Xvfb ▶ Chromium (race/?twitch=<you>&demo=0) ▶ FFmpeg ▶ Twitch
+                            Xvfb + PulseAudio ▶ Chromium (race/?twitch=<you>&demo=0&autoplay) ▶ FFmpeg ▶ Twitch
 ```
 
 - The stream key comes from your linked Twitch account. It is stored in Supabase where only the
   server can read it, and is never sent to a browser or written to a log.
 - If the browser or encoder stops, the studio restarts the whole chain on its own.
-- Output: 1280x720, 30 fps, H.264 at 4,500 kbps, with a silent audio track. About 1.5 TB a month
+- Output: 1280x720, 30 fps, H.264 at 4,500 kbps, with the page's music (Audius) as AAC 128 kbps. About 1.5 TB a month
   if it runs non-stop, inside Oracle's free 10 TB.
 
 ## Setup (once)
