@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     stream_key: key, username: info.login, platform_user_id: String(info.user_id),
     updated_at: new Date().toISOString(),
   }, { onConflict: "user_id,platform" });
-  if (error) return json({ error: "Couldn't save the stream key. Has 0004_studio_stream_keys.sql been run?" }, 500);
+  if (error) return json({ error: `Couldn't save the stream key: ${error.message}` }, 500);
 
   return json({ username: info.login });
 });

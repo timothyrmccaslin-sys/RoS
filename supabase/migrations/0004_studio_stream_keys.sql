@@ -37,6 +37,17 @@ begin
   delete from public.platform_tokens where user_id = old.user_id and platform = old.provider;
   return old;
 end $$;
-drop trigger if exists on_identity_unlinked on auth.identities;
-create trigger on_identity_unlinked after delete on auth.identities
-  for each row execute function public.drop_identity_tokens();
+-- Some Supabase projects don't allow triggers on auth.identities; skip it there.
+do $$ begin
+  drop trigger if exists on_identity_unlinked on auth.identities;
+  create trigger on_identity_unlinked after delete on auth.identities
+    for each row execute function public.drop_identity_tokens();
+exception when insufficient_privilege then
+  raise notice 'Skipped the unlink trigger (no permission on auth.identities).';
+end $$;
+
+grant select, insert, update, delete on public.platform_tokens to service_role;
+
+-- Check: this should list stream_key, username and platform_user_id.
+select column_name from information_schema.columns
+where table_schema = 'public' and table_name = 'platform_tokens' order by ordinal_position;
