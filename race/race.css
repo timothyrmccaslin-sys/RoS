@@ -41,6 +41,7 @@ body { font: 400 15px/1.35 "Saira Condensed", "Arial Narrow", sans-serif; color:
   letter-spacing: .2em; text-transform: uppercase;
   text-shadow: 0 0 6px #fff, 0 0 20px rgba(170,200,255,.6);
 }
+.circuit h1.long { font-size: 24px; letter-spacing: .14em; }
 .meta { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--muted); }
 
 /* session panel */

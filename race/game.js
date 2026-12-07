@@ -37,10 +37,33 @@ const BOOSTS = {
 const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const VICTORY = 100;
 
+// 2026 calendar order. "2", "150" and "70" come from F1Dash (with buildings and roads);
+// the rest are built by tools/build_maps.py (terrain and contours).
 const CIRCUITS = [
-  { id: "2",   title: "Silverstone", sub: "Circuit", country: "United Kingdom", opened: 1948 },
-  { id: "150", title: "Lusail", sub: "International Circuit", country: "Qatar", opened: 2004 },
-  { id: "70",  title: "Yas Marina", sub: "Circuit", country: "Abu Dhabi", opened: 2009 },
+  { id: "au-1953", title: "Albert Park", sub: "Circuit", country: "Australia" },
+  { id: "cn-2004", title: "Shanghai", sub: "International Circuit", country: "China" },
+  { id: "jp-1962", title: "Suzuka", sub: "International Racing Course", country: "Japan" },
+  { id: "bh-2002", title: "Bahrain", sub: "International Circuit", country: "Bahrain" },
+  { id: "sa-2021", title: "Jeddah", sub: "Corniche Circuit", country: "Saudi Arabia" },
+  { id: "us-2022", title: "Miami", sub: "International Autodrome", country: "United States" },
+  { id: "ca-1978", title: "Gilles Villeneuve", sub: "Circuit", country: "Canada" },
+  { id: "mc-1929", title: "Monaco", sub: "Circuit de", country: "Monaco" },
+  { id: "es-1991", title: "Barcelona-Catalunya", sub: "Circuit de", country: "Spain" },
+  { id: "at-1969", title: "Spielberg", sub: "Circuit", country: "Austria" },
+  { id: "2",       title: "Silverstone", sub: "Circuit", country: "United Kingdom", opened: 1948 },
+  { id: "be-1925", title: "Spa-Francorchamps", sub: "Circuit de", country: "Belgium" },
+  { id: "hu-1986", title: "Hungaroring", sub: "Circuit", country: "Hungary" },
+  { id: "nl-1948", title: "Zandvoort", sub: "Circuit", country: "Netherlands" },
+  { id: "it-1922", title: "Monza", sub: "Autodromo Nazionale", country: "Italy" },
+  { id: "es-2026", title: "Madring", sub: "Circuito de", country: "Spain" },
+  { id: "az-2016", title: "Baku", sub: "City Circuit", country: "Azerbaijan" },
+  { id: "sg-2008", title: "Marina Bay", sub: "Street Circuit", country: "Singapore" },
+  { id: "us-2012", title: "Americas", sub: "Circuit of the", country: "United States" },
+  { id: "mx-1962", title: "Hermanos Rodríguez", sub: "Autódromo", country: "Mexico" },
+  { id: "br-1940", title: "Interlagos", sub: "Autódromo José Carlos Pace", country: "Brazil" },
+  { id: "us-2023", title: "Las Vegas", sub: "Street Circuit", country: "United States" },
+  { id: "150",     title: "Lusail", sub: "International Circuit", country: "Qatar", opened: 2004 },
+  { id: "70",      title: "Yas Marina", sub: "Circuit", country: "Abu Dhabi", opened: 2009 },
 ];
 
 const COLORS = [
@@ -108,7 +131,8 @@ function interp(X, Y, x, xEnd, yEnd) {
 class Game {
   constructor() {
     this.now = 0;
-    this.circuitIx = 0;
+    const startAt = CIRCUITS.findIndex(c => c.id === Q.get("circuit"));
+    this.circuitIx = startAt >= 0 ? startAt : CIRCUITS.findIndex(c => c.id === "2");
     this.feed = [];
     this.nagged = new Map();
     this.scene = new MapScene($("#map"));
@@ -128,7 +152,8 @@ class Game {
     this.meta = meta; this.circuit = c; this.track = new Track(c);
     $("#c-sub").textContent = meta.sub;
     $("#c-title").textContent = meta.title;
-    $("#c-meta").innerHTML = [meta.country, `Turns ${c.corners.length}`, `${(c.track.len / 1000).toFixed(3)} km`, `Opened ${meta.opened}`]
+    $("#c-title").classList.toggle("long", meta.title.length > 11);
+    $("#c-meta").innerHTML = [meta.country, `Turns ${c.corners.length}`, `${(c.track.len / 1000).toFixed(3)} km`, `Opened ${meta.opened || c.opened}`]
       .map(v => `<span>${esc(v)}</span>`).join("");
     $("#attrib").textContent = scenery?.attribution || "";
     await this.scene.load(c, scenery, { left: 350, top: 130, right: 1240, bottom: 545 });

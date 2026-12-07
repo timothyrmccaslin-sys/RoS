@@ -25,7 +25,14 @@ A 1280x720 broadcast screen: dark isometric 3D map (terrain, buildings, roads fr
 - `!push` is faster with more risk of a mistake, `!save` is safer and slower, `!pit` is for the race.
 - Twitch, YouTube and X are the teams. Qualifying positions score 25-18-15-12-10-8-6-4-2-1 for the racer's team.
 - Boosts from team standings: 3rd gets Slipstream (0.6% faster, mistakes cost half), 2nd gets Fresh tyres (0.3% faster), 1st gets Victory bonus (150 channel points for a session win instead of 100).
-- Circuits rotate: Silverstone, Lusail, Yas Marina.
+- Circuits rotate through the 2026 calendar (24 circuits), starting at Silverstone. `?circuit=mc-1929` starts at a given one.
+
+### Maps
+
+Silverstone, Lusail and Yas Marina come from F1Dash and include buildings, roads and water from OpenStreetMap. The other 21 are built by `tools/build_maps.py` from the bacinger/f1-circuits GeoJSON (MIT) and AWS Terrain Tiles: terrain, contour lines and sea, with corner numbers detected from the track shape and a reference lap from a simple grip model (lap times land within a few seconds of real pole laps). Buildings and roads for those need OpenStreetMap access, which the build environment did not have.
+
+    curl -o f1-circuits.geojson https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson
+    python3 tools/build_maps.py --geojson f1-circuits.geojson --ids mc-1929,be-1925
 
 URL options: `?twitch=channel` reads that Twitch chat (anonymous, read-only), `?demo=0` turns off the demo chat bot, `?dev` shows a box to type chat yourself, `?speed=4` runs the clock faster, `?join=60` sets the join window in seconds. Standings are kept in the browser for now.
 

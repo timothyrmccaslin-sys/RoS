@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-const EXAG = 3;          // vertical exaggeration so gentle terrain still reads
+let EXAG = 3;            // vertical exaggeration, set per circuit so flat and hilly maps both read
 const ELEV = 35.264;     // true isometric elevation, degrees
 
 export function heightSampler(sc) {
@@ -37,12 +37,14 @@ export class MapScene {
   async load(circuit, scenery, frame) {
     this.circuit = circuit;
     this.hAt = heightSampler(scenery);
+    const relief = scenery?.terrain ? scenery.terrain.max - scenery.terrain.min : 20;
+    EXAG = Math.max(0.5, Math.min(3, 120 / Math.max(relief, 1)));
     this.frame = frame; // {left, top, right, bottom} px of the stage the track should fill
     const s = this.scene;
     s.clear();
 
-    s.add(new THREE.AmbientLight(0x6f7fa8, 0.55));
-    const key = new THREE.DirectionalLight(0xc8d4ff, 1.25);
+    s.add(new THREE.AmbientLight(0x6f7fa8, 0.45));
+    const key = new THREE.DirectionalLight(0xc8d4ff, 1.6);
     key.position.set(-1, 1.4, -0.6);
     s.add(key);
 
@@ -50,7 +52,8 @@ export class MapScene {
       s.add(this.terrain(scenery));
       s.add(this.flats(scenery.water, 0x0b1a33, 0.25));
       s.add(this.flats(scenery.woods, 0x0d1521, 0.15));
-      s.add(this.lines(scenery.contours.map(c => c.p), 0x2a3754, 0.5, 0.4));
+      s.add(this.lines(scenery.contours.filter(c => !c.m).map(c => c.p), 0x34446c, 0.55, 1.5 / Math.min(1, EXAG)));
+      s.add(this.lines(scenery.contours.filter(c => c.m).map(c => c.p), 0x4b5f92, 0.75, 1.5 / Math.min(1, EXAG)));
       s.add(this.lines(scenery.roads.map(r => r.p), 0x34436a, 0.55, 0.8));
       s.add(this.lines(scenery.circuits, 0x3b4b74, 0.6, 1));
       s.add(this.buildings(scenery.buildings));
@@ -77,7 +80,16 @@ export class MapScene {
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const m = new THREE.MeshLambertMaterial({ color: 0x1a2236, side: THREE.DoubleSide });
+    // sea mask (1 bit per height cell): tint water a deeper blue
+    const col = new Float32Array(g.w * g.h * 3);
+    const land = new THREE.Color(0x283350).toArray(), water = new THREE.Color(0x0c2150).toArray();
+    const bits = sc.sea ? atob(sc.sea) : null;
+    for (let i = 0; i < g.w * g.h; i++) {
+      const wet = bits && (bits.charCodeAt(i >> 3) >> (7 - (i & 7))) & 1;
+      col.set(wet ? water : land, i * 3);
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     return new THREE.Mesh(geo, m);
   }
 
