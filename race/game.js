@@ -1,6 +1,7 @@
-// Race On Stream: qualifying loop.
-// join (chat types !join, up to 24) -> qualifying (one flying lap each) -> results -> next circuit.
-// 12 racers or fewer run one at a time; more than 12 run in waves of up to 6, starts spaced out.
+// Race On Stream: session loop.
+// join (chat types !join, up to 24) -> qualifying (one flying lap each, run at 16x)
+// -> starting grid -> 5-lap race (tyre wear, !pit, overtakes) -> result -> next circuit.
+// In qualifying 12 racers or fewer run one at a time; more than 12 run in waves of up to 6.
 import { MapScene } from "./scene.js";
 import { connectTwitch, connectKick, demoBot } from "./chat.js";
 
@@ -8,6 +9,13 @@ const Q = new URLSearchParams(location.search);
 // Teams are switched off for now: Twitch only. Add ?teams to the URL to bring them back.
 const TEAMS_ON = Q.has("teams");
 const SPEED = Math.max(0.25, Math.min(20, Number(Q.get("speed")) || 1));
+const QUALI_SPEED = Number(Q.get("qspeed")) || 16;   // qualifying plays out this much faster
+const RACE_LAPS = Number(Q.get("laps")) || 5;
+const GRID_SECONDS = 12;
+const PIT_LOSS = 0.14;         // share of a lap lost in the pit lane
+const HOLD = 0.45;             // ref seconds: closer than this and the car ahead holds you up
+const MIN_GAP = 0.16;
+const CLIFF = 3.5;             // tyre wear (laps of normal driving) where grip falls away
 const JOIN_SECONDS = Number(Q.get("join")) || 60;
 const RESULTS_SECONDS = 25;
 const MAX_RACERS = 24;
@@ -19,9 +27,9 @@ const INLAP = 450;             // metres driven after the flag before leaving th
 
 // Mode pace (ref-time multiplier) and chance of a mistake per sector, with its cost range in seconds.
 const MODES = {
-  push:   { pace: 0.988, risk: 0.17, loss: [0.9, 2.8], label: "Push" },
-  normal: { pace: 1.0,   risk: 0.06, loss: [0.4, 1.3], label: "Normal" },
-  save:   { pace: 1.011, risk: 0.015, loss: [0.3, 0.8], label: "Save" },
+  push:   { pace: 0.988, risk: 0.17, loss: [0.9, 2.8], wear: 1.8, label: "Push" },
+  normal: { pace: 1.0,   risk: 0.06, loss: [0.4, 1.3], wear: 1.0, label: "Normal" },
+  save:   { pace: 1.011, risk: 0.015, loss: [0.3, 0.8], wear: 0.6, label: "Save" },
 };
 
 // Chat platforms are the teams. Standings decide each team's boost for the next session:
@@ -80,6 +88,9 @@ const COLORS = [
 ];
 
 const $ = s => document.querySelector(s);
+// lap-time multiplier for worn tyres, and remaining tyre life 0..1 for the tower
+const tyreF = w => 1 + 0.0012 * w * w + Math.max(0, w - CLIFF) * 0.03;
+const tyreLife = w => Math.max(0, Math.min(1, 1 - w / 6));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rand = (a, b) => a + Math.random() * (b - a);
 const fmt = t => {
@@ -147,9 +158,13 @@ class Game {
     this.ctx = this.overlay.getContext("2d");
     this.trackLayer = document.createElement("canvas");
     this.loadStandings();
+    try { this.drivers = JSON.parse(localStorage.getItem("ros-drivers")) || {}; } catch { this.drivers = {}; }
   }
 
-  snapshot() { return { phase: this.phase, racers: this.racers.map(r => ({ name: r.name, status: r.status })) }; }
+  snapshot() {
+    return { phase: this.phase, racers: this.racers.map(r => ({
+      name: r.name, status: r.status, life: tyreLife(r.wear || 0), pitReq: !!r.pitReq, lapsDone: r.lapsDone ?? -1 })) };
+  }
 
   async loadCircuit() {
     const meta = CIRCUITS[this.circuitIx % CIRCUITS.length];
@@ -172,7 +187,7 @@ class Game {
     this.openJoin();
     let last = performance.now();
     const loop = t => {
-      const dt = Math.min(0.1, (t - last) / 1000) * SPEED;
+      const dt = Math.min(0.1, (t - last) / 1000) * SPEED * (this.phase === "quali" ? QUALI_SPEED : 1);
       last = t;
       this.step(dt);
       this.draw();
@@ -221,13 +236,148 @@ class Game {
   }
 
   finishQuali() {
-    this.phase = "results";
-    this.phaseEnd = this.now + RESULTS_SECONDS;
     const order = this.order();
     if (order[0]?.lap != null) this.sys(`Pole position: ${order[0].name}, ${fmt(order[0].lap)}.`);
+    this.setupGrid(order);
+  }
+
+  // ---- race
+  setupGrid(order) {
+    this.phase = "grid";
+    this.phaseEnd = this.now + GRID_SECONDS;
+    const tr = this.track, T = tr.T;
+    order.forEach((r, i) => {
+      const dist = 14 + i * 9;   // metres behind the line, two by two
+      Object.assign(r, {
+        grid: i + 1, status: "grid", mode: "normal", r: -(T - tr.rAt(tr.len - dist)),
+        wear: 0, lapsDone: -1, lapStartT: null, bestLap: null, stall: 0, pitReq: false, pitLeft: 0,
+        stops: 0, finT: null, gone: false, mistakeAt: T / 3, noise: rand(0.998, 1.002), pts: 0,
+      });
+    });
+    this.finishOrder = []; this.flagAt = null; this.fastLap = null; this.started = false;
+    this.sys(`Starting grid set. ${RACE_LAPS} laps. Use !push, !save and !pit in the race.`);
+  }
+
+  startRace() {
+    this.phase = "race";
+    this.goAt = this.now + 5 + rand(0.4, 1.4);   // five red lights, then a random hold
+    this.lightsFrom = this.now;
+  }
+
+  raceOrder() {
+    const fin = this.finishOrder || [];
+    const rest = this.racers.filter(r => !fin.includes(r)).sort((a, b) => b.r - a.r);
+    return [...fin, ...rest];
+  }
+
+  stepRace(dt) {
+    const tr = this.track, T = tr.T;
+    if (this.now < this.goAt) return;
+    const since = this.now - this.goAt;
+    if (!this.started) {
+      this.started = true;
+      this.racers.forEach(r => { r.status = "race"; r.react = rand(0, 0.35); });
+      this.sys("Lights out, and away they go!");
+    }
+    // 1. where each car would get to on its own
+    for (const r of this.racers) {
+      if (r.gone) continue;
+      if (r.status === "finished") { r.next = r.r + dt / 1.3; continue; }
+      const pace = r.skill * r.noise * MODES[r.mode].pace * tyreF(r.wear) * (this.boostOf(r)?.pace || 1);
+      let adv = dt / pace;
+      const t = since - r.react;
+      if (t < 0) adv = 0; else if (t < 4) adv *= 0.15 + 0.85 * t / 4;
+      if (r.stall > 0) { r.stall -= dt; adv *= 0.35; }
+      if (r.status === "pit") {
+        adv *= 0.3; r.pitLeft -= dt;
+        if (r.pitLeft <= 0) { r.status = "race"; r.rejoin = true; }
+      } else r.wear += adv / T * MODES[r.mode].wear;
+      r.pace = pace; r.next = r.r + adv;
+    }
+    // 2. traffic: a car can't drive through the one ahead; it has to pass it
+    const running = this.racers.filter(r => r.status === "race").sort((a, b) => b.r - a.r);
+    const order = this.raceOrder();
+    for (let i = 1; i < running.length; i++) {
+      const c = running[i];
+      let ahead = null;
+      for (let j = i - 1; j >= 0; j--) if (running[j].r > c.r) { ahead = running[j]; break; }
+      if (!ahead || ahead.r - c.r > HOLD || c.next <= ahead.next - MIN_GAP) continue;
+      const edge = Math.max(0, (ahead.pace - c.pace) / ahead.pace);
+      const p = 0.1 + edge * 25 + (ahead.stall > 0 ? 3 : 0) + (ahead.pitReq ? 0.2 : 0);
+      // a car that was just passed needs a while to line up a move back
+      const settled = !(c.passedBy === ahead && this.now < c.passedUntil) || ahead.stall > 0;
+      if (since > 6 && settled && Math.random() < p * dt) {
+        c.next = ahead.next + 0.05;
+        ahead.passedBy = c; ahead.passedUntil = this.now + 12;
+        const pos = order.indexOf(ahead) + 1;
+        if (pos <= 10) this.sys(`${c.name} passes ${ahead.name} for P${pos}.`, c.color);
+      } else c.next = Math.max(c.r, ahead.next - MIN_GAP);
+    }
+    // 3. move, then laps, pit stops, mistakes and the flag
+    for (const r of this.racers) {
+      if (r.gone || r.next == null) continue;
+      const before = r.r, adv = r.next - before;
+      r.r = r.next;
+      if (r.status === "finished") { if (r.r > r.finR + tr.rAt(INLAP)) r.gone = true; continue; }
+      const crossAt = b => this.now - (r.r - b) * (dt / (adv || 1e-9));
+      if (r.rejoin) {
+        r.rejoin = false;
+        this.sys(`${r.name} is out of the pits in P${this.raceOrder().indexOf(r) + 1} on fresh tyres.`, r.color);
+      }
+      while (r.r >= (r.lapsDone + 1) * T) {
+        const k = r.lapsDone + 1, b = k * T, at = crossAt(b);
+        if (r.lapStartT != null && k >= 1) {
+          const lap = at - r.lapStartT;
+          if (r.bestLap == null || lap < r.bestLap) r.bestLap = lap;
+          if (k >= 2 && (!this.fastLap || lap < this.fastLap.time)) {
+            this.fastLap = { name: r.name, time: lap, color: r.color };
+            this.sys(`Fastest lap: ${r.name}, ${fmt(lap)}.`, "#c08bff");
+          }
+        }
+        r.lapStartT = at; r.lapsDone = k;
+        if (k >= RACE_LAPS || this.flagAt != null) {
+          r.status = "finished"; r.finT = at; r.finR = b;
+          this.finishOrder.push(r);
+          const p = this.finishOrder.length;
+          if (p === 1) { this.flagAt = this.now; this.raceTime = at - this.goAt; this.sys(`${r.name} wins at ${this.meta.title}!`, r.color); }
+          else if (p <= 3) this.sys(`${r.name} finishes P${p}.`, r.color);
+          break;
+        }
+        if (k === RACE_LAPS - 1 && this.finishOrder.length === 0 && this.raceOrder()[0] === r) this.sys("Final lap!");
+        if (r.pitReq && k >= 1) {
+          r.pitReq = false; r.status = "pit"; r.stops++;
+          r.pitLeft = PIT_LOSS * T / 0.7; r.wear = 0; r.stall = 0;
+          this.sys(`${r.name} pits for fresh tyres.`, r.color);
+        }
+      }
+      if (r.status === "race" && r.r >= r.mistakeAt) {
+        r.mistakeAt += T / 3;
+        this.mistakeRoll(r, 0.7 * (1 + Math.max(0, r.wear - CLIFF) * 0.5));
+      }
+    }
+    // 4. everyone home (or the stragglers time out) ends the race
+    if (this.flagAt != null) {
+      const left = this.racers.filter(r => r.status !== "finished");
+      if (!left.length || this.now - this.flagAt > T * 1.1 + 20) this.finishRace();
+    }
+  }
+
+  finishRace() {
+    this.phase = "podium";
+    this.phaseEnd = this.now + RESULTS_SECONDS;
+    const order = this.raceOrder();
+    order.forEach((r, i) => { r.pts = r.status === "finished" ? POINTS[i] || 0 : 0; });
+    // season points per chatter, kept in this browser for now
+    for (const r of order) {
+      const k = r.name.toLowerCase(), d = this.drivers[k] || (this.drivers[k] = { name: r.name, pts: 0, wins: 0, races: 0 });
+      d.name = r.name; d.pts += r.pts; d.races++; if (order[0] === r) d.wins++;
+    }
+    try { localStorage.setItem("ros-drivers", JSON.stringify(this.drivers)); } catch {}
+    const podium = order.slice(0, 3).map((r, i) => `P${i + 1} ${r.name}`).join(", ");
+    this.sys(`Result: ${podium}.`);
     if (!TEAMS_ON) return;
     const pts = Object.fromEntries(Object.keys(TEAMS).map(k => [k, 0]));
-    order.forEach((r, i) => { if (r.lap != null && POINTS[i]) { r.pts = POINTS[i]; pts[r.team] += POINTS[i]; } });
+    order.forEach(r => { pts[r.team] += r.pts; });
     this.sessionPts = pts;
     const top = Math.max(...Object.values(pts));
     const winners = Object.keys(pts).filter(k => pts[k] === top && top > 0);
@@ -273,13 +423,20 @@ class Game {
     }
     if (cmd === "!push" || cmd === "!save") {
       if (!r) return this.nag(user, "Type !join when the grid is open to get a car.");
-      if (r.status === "done" || r.status === "inlap") return this.nag(user, "Your lap is already set.");
+      if (this.phase === "quali" && (r.status === "done" || r.status === "inlap")) return this.nag(user, "Your lap is already set. Save it for the race.");
+      if (r.status === "finished" || this.phase === "podium") return this.nag(user, "You've taken the flag.");
       r.mode = cmd === "!push" ? "push" : "save";
       this.sys(`${r.name}: ${MODES[r.mode].label.toLowerCase()} mode.`, r.color);
       return;
     }
     if (cmd === "!pit") {
-      return this.nag(user, "Pit stops open in the race. Qualifying is one flying lap.");
+      if (!r) return this.nag(user, "Type !join when the grid is open to get a car.");
+      if (this.phase !== "race") return this.nag(user, "Pit stops open in the race.");
+      if (r.status === "pit" || r.pitReq) return;
+      if (r.status === "finished") return this.nag(user, "You've taken the flag.");
+      if (r.lapsDone + 1 >= RACE_LAPS || this.flagAt != null) return this.nag(user, "No stops on the final lap.");
+      r.pitReq = true;
+      this.sys(`${r.name} will pit at the end of this lap.`, r.color);
     }
   }
 
@@ -334,9 +491,12 @@ class Game {
     if (this.phase === "join" && this.now >= this.phaseEnd) {
       if (this.racers.length) this.startQuali();
       else this.phaseEnd = this.now + 15;
-    } else if (this.phase === "results" && this.now >= this.phaseEnd) {
+    } else if (this.phase === "grid" && this.now >= this.phaseEnd) {
+      this.startRace();
+    } else if (this.phase === "podium" && this.now >= this.phaseEnd) {
       this.nextCircuit();
     }
+    if (this.phase === "race") return this.stepRace(dt);
     if (this.phase !== "quali") return;
 
     const T = this.track.T;
@@ -387,9 +547,9 @@ class Game {
     }
   }
 
-  mistakeRoll(r) {
+  mistakeRoll(r, factor = 1) {
     const m = MODES[r.mode];
-    if (Math.random() >= m.risk) return;
+    if (Math.random() >= m.risk * factor) return;
     const loss = rand(...m.loss) * (this.boostOf(r)?.loss || 1);
     r.stall = loss / 0.65;
     const [x, y] = this.track.pos(this.track.dAt(r.r));
@@ -448,6 +608,7 @@ class Game {
     g.clearRect(0, 0, this.overlay.width, this.overlay.height);
     g.drawImage(this.trackLayer, 0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (["grid", "race", "podium"].includes(this.phase)) return this.drawRace(g, sc);
     if (this.phase !== "quali") return;
     g.font = "600 12px 'Saira Condensed', sans-serif"; g.textAlign = "left"; g.textBaseline = "alphabetic";
     for (const r of this.racers) {
@@ -465,6 +626,76 @@ class Game {
       g.strokeText(label, px + 10, py - 8); g.fillStyle = "#f4f6fb"; g.fillText(label, px + 10, py - 8);
       g.globalAlpha = 1;
     }
+  }
+
+  drawRace(g, sc) {
+    const tr = this.track, T = tr.T;
+    const order = this.raceOrder(), labels = [];
+    // back markers first so the leaders sit on top
+    for (const r of [...order].reverse()) {
+      if (r.gone) continue;
+      const pos = order.indexOf(r) + 1;
+      const d = tr.dAt(((r.r % T) + T) % T);
+      const [x, y] = tr.pos(d);
+      let [px, py] = sc.project(x, y, 2);
+      if (r.status === "grid" || (this.phase === "race" && this.now < this.goAt)) {
+        // two by two: offset alternate slots to either side of the line
+        const [x2, y2] = tr.pos(d + 5);
+        const [qx, qy] = sc.project(x2, y2, 2);
+        const nx = -(qy - py), ny = qx - px, nl = Math.hypot(nx, ny) || 1, side = r.grid % 2 ? 1 : -1;
+        px += nx / nl * 5 * side; py += ny / nl * 5 * side;
+      }
+      let alpha = 1;
+      if (r.status === "pit") alpha = 0.45;
+      if (r.status === "finished") alpha = Math.max(0, 1 - (r.r - r.finR) / tr.rAt(INLAP));
+      g.globalAlpha = alpha;
+      g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2);
+      g.fillStyle = r.color; g.shadowColor = r.color; g.shadowBlur = 14; g.fill();
+      g.shadowBlur = 0; g.lineWidth = 1.5; g.strokeStyle = "#070b16"; g.stroke();
+      g.font = "700 10px 'Saira Condensed', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillStyle = "#070b16"; g.fillText(String(pos), px, py + 0.5);
+      if ((pos <= 3 || r.status === "pit") && alpha > 0.3) labels.push({ pos, px, py, text: r.status === "pit" ? `${r.name} pit` : r.name });
+      g.globalAlpha = 1;
+    }
+    // names for the top three and cars in the pits, leader first, skipping any that would overlap
+    g.font = "600 12px 'Saira Condensed', sans-serif"; g.textAlign = "left"; g.textBaseline = "alphabetic";
+    g.lineWidth = 3; g.strokeStyle = "rgba(7,11,22,0.9)";
+    const placed = [];
+    for (const l of labels.sort((a, b) => a.pos - b.pos)) {
+      const x = l.px + 10, y = l.py - 8, w = g.measureText(l.text).width;
+      if (placed.some(p => Math.abs(p.y - y) < 13 && x < p.x + p.w + 4 && p.x < x + w + 4)) continue;
+      placed.push({ x, y, w });
+      g.strokeText(l.text, x, y); g.fillStyle = "#f4f6fb"; g.fillText(l.text, x, y);
+    }
+  }
+
+  raceRows() {
+    const order = this.raceOrder(), lead = order[0], T = this.track.T;
+    return order.map((r, i) => {
+      let right = "", cls = "";
+      if (this.phase === "grid" || !this.started) right = r.lap != null ? fmt(r.lap) : "No time";
+      else if (r.status === "finished" && i === 0) { right = fmt(r.finT - this.goAt); cls = "fl"; }
+      else if (r.status === "finished" && lead.status === "finished") {
+        const laps = lead.lapsDone - r.lapsDone;
+        right = laps > 0 ? `+${laps} lap${laps > 1 ? "s" : ""}` : `+${(r.finT - lead.finT).toFixed(3)}`;
+      } else if (i === 0) right = `Lap ${Math.min(RACE_LAPS, Math.max(1, r.lapsDone + 1))}`;
+      else if (r.status === "pit") right = "In pit";
+      else {
+        const gap = lead.r - r.r;
+        right = gap >= T ? `+${Math.floor(gap / T)} lap${gap >= 2 * T ? "s" : ""}` : `+${gap.toFixed(1)}`;
+      }
+      if (this.phase === "podium" && r.pts) right += ` <b class="pts">+${r.pts}</b>`;
+      const life = tyreLife(r.wear || 0);
+      const tc = life > 0.6 ? "var(--green)" : life > 0.42 ? "var(--yellow)" : "#ff5a4d";
+      const tyre = this.phase === "podium" ? "" : `<i class="tyre" style="--l:${Math.round(life * 100)}%;--tc:${tc}"></i>`;
+      const mode = r.status === "race" && r.mode !== "normal" ? `<em class="mode ${r.mode}">${MODES[r.mode].label}</em>`
+        : r.pitReq ? `<em class="mode box">Box</em>` : "";
+      const fl = this.fastLap && this.fastLap.name === r.name && r.bestLap === this.fastLap.time ? " fastest" : "";
+      return `<li class="${r.status}${fl}" style="--c:${r.color}">
+        <span class="pos">${i + 1}</span><span class="bar"></span>
+        <span class="nm">${esc(r.name)}</span>${mode}<span class="secs">${tyre}</span>
+        <span class="t ${cls}">${right}</span></li>`;
+    });
   }
 
   renderUI() {
@@ -485,11 +716,33 @@ class Game {
       $("#p-info").textContent = this.racers.length <= SOLO_LIMIT
         ? `Car ${Math.min(this.racers.length, this.waveIx + 1)} of ${this.racers.length}`
         : `Wave ${this.waveIx + 1} of ${wave}, ${done} of ${this.racers.length} timed`;
-    } else if (s === "results") {
+    } else if (s === "grid") {
       $("#p-title").textContent = "Starting grid";
       $("#p-clock").textContent = mmss;
+      $("#p-info").textContent = `Race of ${RACE_LAPS} laps starts soon`;
+    } else if (s === "race") {
+      $("#p-title").textContent = "Race";
+      if (this.now < this.goAt) {
+        const lit = Math.min(5, Math.floor(this.now - this.lightsFrom) + 1);
+        $("#p-clock").innerHTML = `<span class="lights">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lit ? "on" : ""}"></i>`).join("")}</span>`;
+        $("#p-info").textContent = "Lights out soon";
+      } else {
+        const lead = this.raceOrder()[0];
+        const lap = Math.min(RACE_LAPS, Math.max(1, (lead?.lapsDone ?? 0) + 1));
+        $("#p-clock").textContent = this.flagAt != null ? "Flag" : lap === RACE_LAPS ? "Final lap" : `Lap ${lap}/${RACE_LAPS}`;
+        $("#p-info").textContent = this.fastLap ? `Fastest lap: ${this.fastLap.name}, ${fmt(this.fastLap.time)}` : "Fastest lap: none yet";
+      }
+    } else if (s === "podium") {
+      const w = this.raceOrder()[0];
+      $("#p-title").textContent = "Race result";
+      $("#p-clock").textContent = mmss;
       $("#p-info").textContent = "Next circuit loading after this";
+      $("#co-big").textContent = w ? w.name : "";
+      $("#co-hint").textContent = `Wins at ${this.meta.title}`;
+      const d = w && this.drivers[w.name.toLowerCase()];
+      $("#slots").textContent = d ? `${d.wins} win${d.wins === 1 ? "" : "s"}, ${d.pts} points this season` : "";
     }
+    if (s === "join") { $("#co-big").textContent = "!join"; $("#co-hint").textContent = "Type it in chat to get a car"; }
 
     const order = TEAMS_ON ? this.rankTeams() : [];
     const scored = Object.values(this.standings).some(t => t.pts > 0);
@@ -507,7 +760,7 @@ class Game {
     }).join("");
 
     const best = this.best;
-    const rows = this.order().map((r, i) => {
+    const rows = ["grid", "race", "podium"].includes(s) ? this.raceRows() : this.order().map((r, i) => {
       let right = "", cls = "";
       if (r.lap != null) {
         right = r.lap === best ? fmt(r.lap) : `+${(r.lap - best).toFixed(3)}`;

@@ -161,3 +161,16 @@ body { font: 400 15px/1.35 "Saira Condensed", "Arial Narrow", sans-serif; color:
 .dev button { font: inherit; background: var(--ink); color: var(--bg); border: 0; padding: 4px 12px; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .teams[hidden] { display: none; }
+
+/* race */
+[data-phase="podium"] .callout { display: block; }
+.board .tyre { display: block; width: 26px; height: 4px; border-radius: 1px;
+  background: linear-gradient(90deg, var(--tc) var(--l), rgba(255,255,255,.12) var(--l)); }
+.board .mode.box { color: #08101f; background: #9fd0ff; }
+.board li.pit { opacity: .6; }
+.board li.fastest .nm { color: #e9d9ff; }
+.board .t .pts { color: var(--green); font-weight: 600; margin-left: 4px; }
+[data-phase="race"] .p-clock, [data-phase="grid"] .p-clock { color: #f4f6fb; }
+.lights { display: inline-flex; gap: 8px; vertical-align: middle; }
+.lights i { width: 20px; height: 20px; border-radius: 50%; background: #2a1014; border: 1px solid #4a1a20; }
+.lights i.on { background: #ff2a2a; border-color: #ff6a6a; box-shadow: 0 0 10px #ff2a2a, 0 0 26px rgba(255,42,42,.6); }

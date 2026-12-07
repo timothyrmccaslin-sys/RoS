@@ -85,6 +85,18 @@ export function demoBot(game, onMessage, speed = 1, twitchOnly = false) {
         const name = pool.find(n => !s.racers.some(r => r.name === n));
         if (name) say(name, "!join");
       }
+    } else if (s.phase === "race") {
+      const live = s.racers.filter(r => r.status === "race");
+      // worn tyres: most chatters call for a stop, unless it's the last lap
+      const worn = live.find(r => r.life < 0.45 && !r.pitReq && r.lapsDone >= 0 && r.lapsDone < 3);
+      if (worn && Math.random() < 0.35) say(worn.name, "!pit");
+      else if (live.length && Math.random() < 0.2) {
+        const r = live[Math.floor(Math.random() * live.length)];
+        say(r.name, Math.random() < 0.55 ? "!push" : "!save");
+      } else if (Math.random() < 0.05 && live.length) {
+        const r = live[Math.floor(Math.random() * live.length)];
+        say(r.name, ["send it", "BOX BOX", "hold the line", "tyres are gone", "go go go"][Math.floor(Math.random() * 5)]);
+      }
     } else if (s.phase === "quali") {
       const live = s.racers.filter(r => r.status === "outlap" || r.status === "lap" || r.status === "queued");
       if (live.length && Math.random() < 0.18) {
