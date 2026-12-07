@@ -418,7 +418,7 @@ class Game {
       g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2);
       g.fillStyle = "rgba(7,11,22,0.85)"; g.fill();
       g.strokeStyle = "rgba(220,230,255,0.7)"; g.lineWidth = 1; g.stroke();
-      g.fillStyle = "#e9efff"; g.fillText(String(c.n), x, y + 0.5);
+      g.fillStyle = "#e9efff"; g.fillText(String(c.n) + (c.l || ""), x, y + 0.5);
     }
   }
 

@@ -1,0 +1,52 @@
+name: Build circuit maps
+
+# Rebuilds race/data maps with OpenStreetMap buildings and roads and official
+# corner numbers. Needs open internet (Overpass, OpenF1, MultiViewer), which
+# GitHub's runners have. Runs by hand, or when the builder changes.
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Circuit ids (comma-separated), or all"
+        default: "all"
+  push:
+    branches: [main]
+    paths:
+      - tools/build_maps.py
+      - .github/workflows/build-maps.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-maps
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pillow
+      - name: Fetch circuit lines
+        run: curl -sSfL -o /tmp/f1-circuits.geojson https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson
+      - name: Build maps
+        env:
+          IDS: ${{ github.event.inputs.ids || 'all' }}
+        run: |
+          ALL="au-1953,cn-2004,jp-1962,bh-2002,sa-2021,us-2022,ca-1978,mc-1929,es-1991,at-1969,be-1925,hu-1986,nl-1948,it-1922,es-2026,az-2016,sg-2008,us-2012,mx-1962,br-1940,us-2023"
+          [ "$IDS" = "all" ] && IDS="$ALL"
+          python3 tools/build_maps.py --geojson /tmp/f1-circuits.geojson --ids "$IDS" --osm --corners | tee build.log
+      - name: Commit maps
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add race/data
+          if git diff --cached --quiet; then echo "No map changes"; exit 0; fi
+          git commit -m "Rebuild circuit maps with OpenStreetMap layers and official corners" -m "$(grep -v '^  ' build.log | head -40)"
+          git pull --rebase origin main
+          git push origin HEAD:main
