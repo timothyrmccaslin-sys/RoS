@@ -89,6 +89,66 @@ kbd {
 }
 .skip:focus { left: 8px; }
 
+/* Pitwall: night terrain map, glowing ribbon, corner numbers, team cards */
+[data-look="pitwall"] {
+  --asphalt: #0c1118;
+  --tarmac: #151c26;
+  --line: #243041;
+  --chalk: #eef3f8;
+  --muted: #8b98aa;
+  --accent: #e8202a;
+  --accent-ink: #fff;
+  --kerb-b: #eef3f8;
+  --track: #1a2330;
+  --display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --display-weight: 800;
+  --display-style: normal;
+  --body: "Saira Condensed", "Barlow", sans-serif;
+  --r-sm: 6px;
+  --r-md: 10px;
+}
+.pw-only { display: none; }
+[data-look="pitwall"] .pw-only { display: inline; }
+[data-look="pitwall"] body { font-size: 1.15rem; }
+[data-look="pitwall"] .hero {
+  background:
+    radial-gradient(ellipse at 70% 45%, transparent 0 40%, var(--asphalt) 85%),
+    repeating-radial-gradient(ellipse at 62% 40%, transparent 0 22px, rgb(255 255 255 / .05) 22px 23px),
+    repeating-radial-gradient(ellipse at 88% 85%, transparent 0 30px, rgb(255 255 255 / .035) 30px 31px),
+    var(--asphalt);
+}
+[data-look="pitwall"] .hero::after { height: 4px; background: var(--accent); }
+[data-look="pitwall"] .hero-title span:nth-child(3) { -webkit-text-stroke: 0; color: var(--accent); }
+[data-look="pitwall"] .circuit-base { stroke: #0a0e14; stroke-width: 22; }
+[data-look="pitwall"] .circuit-kerb,
+[data-look="pitwall"] .sector-label { display: none; }
+.ribbon-glow { fill: none; stroke: url(#ribbon); stroke-width: 14; opacity: .55; filter: url(#glow); }
+.ribbon-edge { fill: none; stroke: url(#ribbon); stroke-width: 9; stroke-linejoin: round; }
+.ribbon-core { fill: none; stroke: #0c1118; stroke-width: 5; stroke-linejoin: round; }
+.corner circle { fill: #0c1118; stroke: #eef3f8; stroke-width: 1.5; }
+.corner text { fill: #eef3f8; font: 700 12px "Saira Condensed", sans-serif; text-anchor: middle; }
+[data-look="pitwall"] .car circle { r: 6; stroke: #fff; stroke-width: 1.5; }
+[data-look="pitwall"] .tower { background: none; border: 0; display: grid; gap: 5px; overflow: visible; }
+[data-look="pitwall"] .tower li {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "code num" "gap num";
+  column-gap: 8px; row-gap: 0;
+  padding: 5px 10px 5px 12px; border: 0;
+  border-left: 3px solid var(--team);
+  border-radius: var(--r-sm);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--team) 34%, #151c26) 0%, #151c26 75%);
+}
+[data-look="pitwall"] .tower .pos,
+[data-look="pitwall"] .tower .swatch,
+[data-look="pitwall"] .tower .name { display: none; }
+.tower .code, .tower .num { display: none; }
+[data-look="pitwall"] .tower .code { display: block; grid-area: code; font-weight: 600; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-look="pitwall"] .tower .gap { grid-area: gap; font-size: 1.35rem; font-weight: 700; line-height: 1.05; color: var(--chalk); }
+[data-look="pitwall"] .tower .gap.fl { color: var(--purple); }
+[data-look="pitwall"] .tower .gap.pb { color: var(--green); }
+[data-look="pitwall"] .tower .num { display: block; grid-area: num; align-self: center; font-size: 2rem; font-weight: 800; line-height: 1; }
+[data-look="pitwall"] .look-switch button { border-radius: var(--r-sm); }
+
 /* Header -------------------------------------------------------------- */
 .bar {
   display: flex; align-items: center; gap: 28px;

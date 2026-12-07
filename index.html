@@ -9,7 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,500;0,700;1,700;1,800&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,500;0,700;1,700;1,800&family=Saira+Stencil+One&family=Saira+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -28,6 +28,7 @@
     <div class="look-switch" role="group" aria-label="Visual direction">
       <button type="button" data-look="night" aria-pressed="true">Night race</button>
       <button type="button" data-look="pitboard" aria-pressed="false">Pit board</button>
+      <button type="button" data-look="pitwall" aria-pressed="false">Pitwall</button>
     </div>
   </header>
 
@@ -49,7 +50,7 @@
 
       <div class="hero-live" aria-label="Example race in progress">
         <div class="track-wrap">
-          <svg id="track" class="track" viewBox="40 10 530 370" role="img" aria-label="Stylised circuit with cars racing">
+          <svg id="track" class="track" viewBox="20 0 580 390" role="img" aria-label="Stylised circuit with cars racing">
             <path id="circuit" class="circuit-base"
               d="M 120 330 L 420 330 C 470 330 500 315 520 280 L 545 230 C 560 200 550 170 520 160 L 430 135 C 400 127 392 105 410 85 L 430 62 C 445 45 430 25 405 28 L 250 45 C 215 49 200 70 210 100 L 222 140 C 230 168 210 185 180 180 L 120 170 C 80 164 55 190 60 230 L 66 290 C 70 315 90 330 120 330 Z"/>
             <path class="circuit-kerb" d="M 120 330 L 420 330 C 470 330 500 315 520 280 L 545 230 C 560 200 550 170 520 160 L 430 135 C 400 127 392 105 410 85 L 430 62 C 445 45 430 25 405 28 L 250 45 C 215 49 200 70 210 100 L 222 140 C 230 168 210 185 180 180 L 120 170 C 80 164 55 190 60 230 L 66 290 C 70 315 90 330 120 330 Z"/>
@@ -57,6 +58,18 @@
             <text class="sector-label" x="330" y="360">S1</text>
             <text class="sector-label" x="470" y="110">S2</text>
             <text class="sector-label" x="90" y="150">S3</text>
+            <defs>
+              <linearGradient id="ribbon" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#ffc861"/><stop offset="0.45" stop-color="#ffe2a6"/><stop offset="0.55" stop-color="#7ff3ff"/><stop offset="1" stop-color="#2ad7f0"/>
+              </linearGradient>
+              <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+            </defs>
+            <g class="pw-only" aria-hidden="true">
+              <path class="ribbon-glow" d="M 120 330 L 420 330 C 470 330 500 315 520 280 L 545 230 C 560 200 550 170 520 160 L 430 135 C 400 127 392 105 410 85 L 430 62 C 445 45 430 25 405 28 L 250 45 C 215 49 200 70 210 100 L 222 140 C 230 168 210 185 180 180 L 120 170 C 80 164 55 190 60 230 L 66 290 C 70 315 90 330 120 330 Z"/>
+              <path class="ribbon-edge" d="M 120 330 L 420 330 C 470 330 500 315 520 280 L 545 230 C 560 200 550 170 520 160 L 430 135 C 400 127 392 105 410 85 L 430 62 C 445 45 430 25 405 28 L 250 45 C 215 49 200 70 210 100 L 222 140 C 230 168 210 185 180 180 L 120 170 C 80 164 55 190 60 230 L 66 290 C 70 315 90 330 120 330 Z"/>
+              <path class="ribbon-core" d="M 120 330 L 420 330 C 470 330 500 315 520 280 L 545 230 C 560 200 550 170 520 160 L 430 135 C 400 127 392 105 410 85 L 430 62 C 445 45 430 25 405 28 L 250 45 C 215 49 200 70 210 100 L 222 140 C 230 168 210 185 180 180 L 120 170 C 80 164 55 190 60 230 L 66 290 C 70 315 90 330 120 330 Z"/>
+              <g class="corner" transform="translate(548 318)"><circle r="11"/><text y="4">1</text></g><g class="corner" transform="translate(588 200)"><circle r="11"/><text y="4">2</text></g><g class="corner" transform="translate(452 168)"><circle r="11"/><text y="4">3</text></g><g class="corner" transform="translate(380 100)"><circle r="11"/><text y="4">4</text></g><g class="corner" transform="translate(462 38)"><circle r="11"/><text y="4">5</text></g><g class="corner" transform="translate(245 18)"><circle r="11"/><text y="4">6</text></g><g class="corner" transform="translate(180 100)"><circle r="11"/><text y="4">7</text></g><g class="corner" transform="translate(250 165)"><circle r="11"/><text y="4">8</text></g><g class="corner" transform="translate(110 145)"><circle r="11"/><text y="4">9</text></g><g class="corner" transform="translate(30 235)"><circle r="11"/><text y="4">10</text></g><g class="corner" transform="translate(36 322)"><circle r="11"/><text y="4">11</text></g>
+            </g>
             <g id="cars"></g>
           </svg>
         </div>

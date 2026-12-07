@@ -6,11 +6,12 @@ Static site with no build step: `index.html`, `styles.css`, `app.js`. Open `inde
 
 ## Visual directions
 
-Two directions are on the page so we can pick one before building the game:
+Three directions are on the page so we can pick one before building the game:
 
 - **Night race** (default): floodlit asphalt, kerb red and white, timing colours (purple for fastest, green for personal best).
 - **Pit board**: stencil type, yellow on carbon, hazard-stripe kerbs.
+- **Pitwall**: night terrain contours, glowing cyan-to-gold track ribbon, numbered corners, team-colour timing cards (inspired by the F1Dash replay view).
 
-Switch with the toggle in the header, or link straight to one with `?look=night` or `?look=pitboard`.
+Switch with the toggle in the header, or link straight to one with `?look=night`, `?look=pitboard` or `?look=pitwall`.
 
 The hero is designed to fit a 1280x720 frame for the 24/7 stream.

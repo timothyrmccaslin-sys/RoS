@@ -13,7 +13,7 @@
     localStorage.setItem("ros-look", look);
   }
   buttons.forEach(b => b.addEventListener("click", () => setLook(b.dataset.look)));
-  setLook(saved === "pitboard" ? "pitboard" : "night");
+  setLook(["pitboard", "pitwall"].includes(saved) ? saved : "night");
 
   // ---- Demo race ---------------------------------------------------------
   const path = document.getElementById("circuit");
@@ -64,7 +64,10 @@
 
   const rows = cars.map(c => {
     const li = document.createElement("li");
-    li.innerHTML = `<span class="pos"></span><span class="swatch" style="background:${c.color}"></span><span class="name"></span><span class="gap"></span>`;
+    li.innerHTML = `<span class="pos"></span><span class="swatch" style="background:${c.color}"></span><span class="name"></span><span class="gap"></span><span class="code"></span><span class="num"></span>`;
+    li.style.setProperty("--team", c.color);
+    li.querySelector(".code").textContent = c.name;
+    li.querySelector(".num").textContent = c.num;
     li.querySelector(".name").textContent = c.name;
     c.row = li;
     return li;
@@ -88,7 +91,7 @@
     order.forEach((c, i) => {
       c.row.querySelector(".pos").textContent = i + 1;
       const gap = c.row.querySelector(".gap");
-      gap.textContent = i === 0 ? "Leader" : `+${((leader.dist - c.dist) / speed).toFixed(1)}`;
+      gap.textContent = i === 0 ? "Leader" : `+${((leader.dist - c.dist) / speed).toFixed(3)}`;
       gap.className = "gap" + (c === byPace[0] ? " fl" : c === byPace[1] ? " pb" : "");
       tower.append(c.row);
     });
