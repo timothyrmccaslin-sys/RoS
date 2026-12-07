@@ -149,6 +149,65 @@ kbd {
 [data-look="pitwall"] .tower .num { display: block; grid-area: num; align-self: center; font-size: 2rem; font-weight: 800; line-height: 1; }
 [data-look="pitwall"] .look-switch button { border-radius: var(--r-sm); }
 
+/* Neon: lit circuit wall art. White tube, faint street map, wide-tracked names */
+[data-look="neon"] {
+  --asphalt: #0a0f1c;
+  --tarmac: #10172a;
+  --line: #1f2a44;
+  --chalk: #f4f6fb;
+  --muted: #8e9bb8;
+  --accent: #f4f6fb;
+  --accent-ink: #0a0f1c;
+  --kerb-b: #0a0f1c;
+  --track: #10172a;
+  --display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --display-weight: 400;
+  --display-style: normal;
+  --body: "Saira Condensed", "Barlow", sans-serif;
+  --r-sm: 2px;
+  --r-md: 2px;
+}
+.neon-only { display: none; }
+[data-look="neon"] .neon-only { display: inline; }
+[data-look="neon"] body { font-size: 1.15rem; }
+[data-look="neon"] h2, [data-look="neon"] h3 { text-transform: uppercase; letter-spacing: 0.22em; font-weight: 400; }
+[data-look="neon"] h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
+[data-look="neon"] .hero { background: radial-gradient(ellipse at 72% 50%, #16213d 0, var(--asphalt) 60%); }
+[data-look="neon"] .hero::after { height: 1px; background: var(--line); }
+[data-look="neon"] .hero-title {
+  font-weight: 300; letter-spacing: 0.16em; font-size: clamp(3.4rem, 7.4vw, 6.4rem); line-height: 1;
+}
+[data-look="neon"] .hero-title span:nth-child(2) { font-size: 0.32em; letter-spacing: 0.9em; padding: 0.5em 0 0.6em; }
+[data-look="neon"] .hero-title span:nth-child(3) {
+  -webkit-text-stroke: 0; color: #fff;
+  text-shadow: 0 0 6px #fff, 0 0 22px rgb(170 200 255 / .8), 0 0 48px rgb(120 160 255 / .5);
+}
+[data-look="neon"] .brand { letter-spacing: 0.14em; text-transform: uppercase; font-weight: 400; font-size: 1.1rem; }
+[data-look="neon"] .circuit-base, [data-look="neon"] .circuit-kerb, [data-look="neon"] .sector-label { display: none; }
+.streets path { fill: none; stroke: #7f93c4; stroke-width: 1; opacity: .28; }
+.neon-halo { fill: none; stroke: #9db8ff; stroke-width: 26; opacity: .35; filter: url(#halo); }
+.neon-glow { fill: none; stroke: #e6eeff; stroke-width: 9; opacity: .8; filter: url(#glow); }
+.neon-tube { fill: none; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+[data-look="neon"] .car circle { r: 5; stroke: #0a0f1c; stroke-width: 2; }
+[data-look="neon"] .tower { background: rgb(16 23 42 / .7); }
+[data-look="neon"] .tower .pos, [data-look="neon"] .tower .gap { font-family: "Saira Condensed", sans-serif; }
+[data-look="neon"] .btn-primary { box-shadow: 0 0 18px rgb(170 200 255 / .45); }
+[data-look="neon"] .tracks { background: var(--asphalt); }
+[data-look="neon"] .track-list { background: none; border: 0; gap: 18px; }
+[data-look="neon"] .track-list li {
+  background: linear-gradient(#0d1426, #0a0f1c); border: 1px solid var(--line);
+  text-align: center; justify-items: center; padding: 26px 18px;
+}
+[data-look="neon"] .track-list li .pre { order: -2; }
+[data-look="neon"] .track-list h3 { order: -1; font-size: 1.25rem; margin-bottom: 10px; }
+[data-look="neon"] .track-list svg { height: 120px; }
+[data-look="neon"] .track-list path { stroke: #fff; stroke-width: 2.5; }
+[data-look="neon"] .track-list path.glow { display: inline; stroke: #b9ccff; stroke-width: 6; opacity: .7; filter: blur(3px); }
+[data-look="neon"] .track-list li:hover path { stroke: #fff; }
+[data-look="neon"] .track-list .meta { justify-content: center; }
+[data-look="neon"] .tag { justify-self: center; color: var(--muted); }
+[data-look="neon"] .steps li::before { background: var(--chalk); box-shadow: 0 0 8px #9db8ff; }
+
 /* Header -------------------------------------------------------------- */
 .bar {
   display: flex; align-items: center; gap: 28px;
@@ -322,6 +381,9 @@ kbd {
 }
 .track-list li:hover path { stroke: var(--accent); }
 .track-list p { color: var(--muted); font-size: 0.95rem; }
+.track-list path.glow { display: none; }
+.track-list .pre { font-size: 0.78rem; letter-spacing: 0.3em; text-transform: uppercase; }
+.track-list .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; color: var(--chalk); opacity: .8; }
 .tag {
   justify-self: start; font-size: 0.8rem; font-weight: 600;
   color: var(--accent); margin-top: 4px;

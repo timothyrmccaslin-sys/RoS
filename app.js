@@ -13,7 +13,7 @@
     localStorage.setItem("ros-look", look);
   }
   buttons.forEach(b => b.addEventListener("click", () => setLook(b.dataset.look)));
-  setLook(["pitboard", "pitwall"].includes(saved) ? saved : "night");
+  setLook(["pitboard", "pitwall", "neon"].includes(saved) ? saved : "night");
 
   // ---- Demo race ---------------------------------------------------------
   const path = document.getElementById("circuit");
