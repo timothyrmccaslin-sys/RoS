@@ -1,5 +1,5 @@
 // Race On Stream account page: invite-only sign up, sign in, linking Twitch,
-// YouTube (through Google) and X, and the member's one invite code.
+// and YouTube (through Google), and the member's one invite code.
 {
   const $ = s => document.querySelector(s);
   const cfg = window.ROS_CONFIG || {};
@@ -7,7 +7,6 @@
     { key: "twitch", provider: "twitch", name: "Twitch", color: "#9b5cff" },
     { key: "youtube", provider: "google", name: "YouTube", color: "#ff3b30",
       scopes: "https://www.googleapis.com/auth/youtube.readonly" },
-    { key: "x", provider: "x", name: "X", color: "#dfe6f0" },
   ];
 
   const notice = (text, kind = "") => {

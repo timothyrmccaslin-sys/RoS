@@ -1,6 +1,6 @@
 # Accounts setup (Supabase)
 
-Race On Stream accounts are invite only. Each member gets exactly one invite code to give out, and each code works once. Members sign up with email and password plus a code, then connect Twitch, YouTube and X from the account page (`/account/`).
+Race On Stream accounts are invite only. Each member gets exactly one invite code to give out, and each code works once. Members sign up with email and password plus a code, then connect Twitch and YouTube from the account page (`/account/`).
 
 The site stays on GitHub Pages. Supabase (free tier) holds the logins and the invite codes.
 
@@ -17,7 +17,7 @@ Site address used below: `https://timothyrmccaslin-sys.github.io/RoS/` (GitHub P
    - Site URL: `https://timothyrmccaslin-sys.github.io/RoS/account/`
    - Redirect URLs: add `https://timothyrmccaslin-sys.github.io/RoS/account/`
 5. **Authentication > Sign In / Providers**:
-   - Turn on **Allow manual linking** (lets a signed-in member connect Twitch, YouTube and X).
+   - Turn on **Allow manual linking** (lets a signed-in member connect Twitch and YouTube).
    - Email: keep it on. "Confirm email" can stay on; members then confirm by email before signing in.
 6. **Project Settings > API**: copy the **Project URL** and the **anon / publishable key** into `account/config.js`. Both are safe to publish; row level security protects the data.
 
@@ -38,21 +38,14 @@ Every provider below asks for the same **callback URL**. Supabase shows it on ea
 4. **Credentials > Create credentials > OAuth client ID**: Web application. Authorized redirect URI: the Supabase callback URL.
 5. Supabase **Authentication > Providers > Google**: turn on, paste the Client ID and secret.
 
-## 4. X
-
-1. https://developer.x.com > Projects & Apps > create an app.
-2. **User authentication settings**: OAuth 2.0, type Web App. Callback URL: the Supabase callback URL. Website: the site address. Turn on **Request email from users**.
-3. **Keys and tokens**: copy the OAuth 2.0 Client ID and Client Secret.
-4. Supabase **Authentication > Providers > X / Twitter (OAuth 2.0)**: turn on, paste both.
-
-## 5. Try it
+## 4. Try it
 
 1. Open `/account/`, choose **Join with a code**, use the owner code, sign up, confirm your email, sign in.
 2. Your own invite code shows on the account page. **Copy** gives a link that fills the code in.
-3. Connect Twitch, YouTube and X. Each one goes through that platform's sign-in and comes back to the account page.
+3. Connect Twitch and YouTube. Each one goes through that platform's sign-in and comes back to the account page.
 
 ## Notes
 
-- Signing in *with* Twitch, Google or X directly doesn't create an account: without a code the hook blocks it. Members create the account with email first, then connect platforms.
+- Signing in *with* Twitch or Google directly doesn't create an account: without a code the hook blocks it. Members create the account with email first, then connect platforms.
 - One platform account can only be connected to one member.
 - Reading chat and streaming to a member's channels will need the platform tokens kept on a server (the cloud VM). That's the next step; this page only links the accounts.
