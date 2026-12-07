@@ -1,0 +1,75 @@
+// Chat sources. Each calls onMessage({ platform, user, text }).
+// - Twitch: anonymous read-only IRC over WebSocket (?twitch=channel). No login needed.
+// - Demo bot: fills the grid and sends commands so the screen is never empty (?demo=0 turns it off).
+// - Dev box: type as any user from the page itself (?dev).
+// YouTube and X need a server-side relay; they plug in here later.
+
+export function connectTwitch(channel, onMessage, onStatus) {
+  const chan = channel.toLowerCase().replace(/^#/, "");
+  let ws, retry = 1000;
+  const open = () => {
+    ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+    ws.onopen = () => {
+      retry = 1000;
+      ws.send("CAP REQ :twitch.tv/tags");
+      ws.send("PASS SCHMOOPIIE");
+      ws.send(`NICK justinfan${Math.floor(10000 + Math.random() * 80000)}`);
+      ws.send(`JOIN #${chan}`);
+      onStatus?.(`Reading Twitch chat: ${chan}`);
+    };
+    ws.onmessage = e => {
+      for (const line of String(e.data).split("\r\n")) {
+        if (!line) continue;
+        if (line.startsWith("PING")) { ws.send("PONG :tmi.twitch.tv"); continue; }
+        const m = line.match(/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/);
+        if (!m) continue;
+        const tags = Object.fromEntries((m[1] || "").split(";").map(kv => kv.split("=")));
+        onMessage({ platform: "twitch", user: tags["display-name"] || m[2], text: m[3], color: tags.color || null });
+      }
+    };
+    ws.onclose = () => { onStatus?.("Twitch chat disconnected, retrying"); setTimeout(open, retry); retry = Math.min(30000, retry * 2); };
+  };
+  open();
+}
+
+const NAMES = [
+  "apexhunter_92", "LateBraker", "kerbcrawler", "slipstreamsam", "boxbox_boxbox", "tyre_whisperer",
+  "DRSzone", "pitlane_pete", "gravel_trap", "SectorPurple", "undercut_queen", "FlatOutFrank",
+  "ChicaneChris", "torque_monkey", "wet_line_wendy", "MarblesMike", "PolePosition_P", "hairpin_hal",
+  "BlueFlagBen", "trackLimitsTina", "eau_rouge_enjoyer", "copse_corner", "SafetyCarSue", "LapOneLarry",
+  "redmist_ray", "fastestlapfan",
+];
+const PLATFORMS = ["twitch", "twitch", "youtube", "youtube", "x"];
+
+export function demoBot(game, onMessage, speed = 1) {
+  const pool = [...NAMES].sort(() => Math.random() - 0.5);
+  let target = 0, lastPhase = "";
+  const plat = new Map();
+  const say = (user, text) => {
+    if (!plat.has(user)) plat.set(user, PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)]);
+    onMessage({ platform: plat.get(user), user, text });
+  };
+  setInterval(() => {
+    const s = game.snapshot();
+    if (s.phase !== lastPhase) {
+      lastPhase = s.phase;
+      if (s.phase === "join") { target = 6 + Math.floor(Math.random() * 19); pool.sort(() => Math.random() - 0.5); }
+    }
+    if (s.phase === "join") {
+      if (s.racers.length < target && Math.random() < 0.55) {
+        const name = pool.find(n => !s.racers.some(r => r.name === n));
+        if (name) say(name, "!join");
+      }
+    } else if (s.phase === "quali") {
+      const live = s.racers.filter(r => r.status === "outlap" || r.status === "lap" || r.status === "queued");
+      if (live.length && Math.random() < 0.18) {
+        const r = live[Math.floor(Math.random() * live.length)];
+        const roll = Math.random();
+        say(r.name, roll < 0.55 ? "!push" : roll < 0.9 ? "!save" : "!pit");
+      } else if (Math.random() < 0.04) {
+        const r = s.racers[Math.floor(Math.random() * s.racers.length)];
+        if (r) say(r.name, ["send it", "purple sector incoming", "come on!!", "that kerb though"][Math.floor(Math.random() * 4)]);
+      }
+    }
+  }, 1000 / speed);
+}

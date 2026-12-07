@@ -1,19 +1,5 @@
-// Race On Stream landing page: look switcher + demo race on the hero track.
+// Race On Stream landing page: demo race on the hero track.
 (() => {
-  // ---- Visual direction switch -------------------------------------------
-  const root = document.documentElement;
-  const buttons = document.querySelectorAll(".look-switch button");
-  const params = new URLSearchParams(location.search);
-  const saved = params.get("look") || localStorage.getItem("ros-look") || "night";
-
-  function setLook(look) {
-    if (look === "night") root.removeAttribute("data-look");
-    else root.setAttribute("data-look", look);
-    buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.look === look)));
-    localStorage.setItem("ros-look", look);
-  }
-  buttons.forEach(b => b.addEventListener("click", () => setLook(b.dataset.look)));
-  setLook(["pitboard", "pitwall", "neon"].includes(saved) ? saved : "night");
 
   // ---- Demo race ---------------------------------------------------------
   const path = document.getElementById("circuit");

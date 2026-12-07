@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-look="neon">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,12 +25,6 @@
       <a href="#tracks">Tracks</a>
       <a href="#platforms">Platforms</a>
     </nav>
-    <div class="look-switch" role="group" aria-label="Visual direction">
-      <button type="button" data-look="night" aria-pressed="true">Night race</button>
-      <button type="button" data-look="pitboard" aria-pressed="false">Pit board</button>
-      <button type="button" data-look="pitwall" aria-pressed="false">Pitwall</button>
-      <button type="button" data-look="neon" aria-pressed="false">Neon</button>
-    </div>
   </header>
 
   <main>
@@ -44,8 +38,8 @@
         </h1>
         <p class="lede">Type <kbd>!join</kbd> in chat and you get a car on the grid. Everyone watching races everyone else, live, on real circuits.</p>
         <div class="ctas">
-          <a class="btn btn-primary" href="#how">See how a race works</a>
-          <a class="btn btn-ghost" href="#tracks">Browse the tracks</a>
+          <a class="btn btn-primary" href="race/">Watch qualifying</a>
+          <a class="btn btn-ghost" href="#how">How a race works</a>
         </div>
       </div>
 
@@ -155,8 +149,8 @@
 
     <section id="platforms" class="platforms" aria-labelledby="platforms-title">
       <div class="section-head">
-        <h2 id="platforms-title">One grid, every chat</h2>
-        <p>The race streams to Twitch, YouTube and X at the same time. Viewers on each platform join the same grid and race each other.</p>
+        <h2 id="platforms-title">Your platform is your team</h2>
+        <p>The race streams to Twitch, YouTube and X at the same time, and each platform is a team. Every car scores points for its team. The team in third gets the biggest boost next session, second gets a smaller one, and the leader earns extra channel points when it wins.</p>
       </div>
       <div class="chat-feed" aria-label="Example chat">
         <p><span class="pf pf-twitch">Twitch</span><b>apexhunter_92</b> !join</p>
@@ -170,7 +164,8 @@
 
     <section class="finish" aria-labelledby="finish-title">
       <h2 id="finish-title">Grid opens soon</h2>
-      <p>The game is in the garage. This page is the first lap: it sets the look before the racing gets built.</p>
+      <p>Qualifying is running now. The race itself is next in the garage.</p>
+      <p class="ctas" style="justify-content:center"><a class="btn btn-primary" href="race/">Watch qualifying</a></p>
     </section>
   </main>
 

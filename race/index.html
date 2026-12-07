@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Race On Stream: Qualifying</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="race.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "./vendor/three/three.module.min.js",
+      "three/addons/": "./vendor/three/addons/"
+  } }
+  </script>
+</head>
+<body>
+  <div id="stage" data-phase="loading">
+    <canvas id="map" aria-hidden="true"></canvas>
+    <canvas id="fx" aria-label="Track map with cars"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="circuit">
+      <p class="brand">Race On Stream</p>
+      <p id="c-sub" class="sub"></p>
+      <h1 id="c-title"></h1>
+      <p id="c-meta" class="meta"></p>
+    </header>
+
+    <section class="session" aria-live="polite">
+      <p id="p-title" class="p-title">Loading</p>
+      <p id="p-clock" class="p-clock"></p>
+      <p id="p-info" class="p-info"></p>
+    </section>
+
+    <ol id="teams" class="teams" aria-label="Team standings"></ol>
+
+    <ol id="board" class="board" aria-label="Qualifying order"></ol>
+
+    <div class="callout" aria-hidden="true">
+      <p class="cmd">!join</p>
+      <p class="hint">Type it in chat to get a car</p>
+      <p id="slots" class="slots"></p>
+    </div>
+
+    <div class="cmds" aria-label="Chat commands">
+      <span><b>!join</b> get a car</span>
+      <span><b>!push</b> faster, riskier</span>
+      <span><b>!save</b> safer, slower</span>
+      <span><b>!pit</b> race only</span>
+    </div>
+
+    <div id="feed" class="feed" aria-live="polite"></div>
+    <p id="attrib" class="attrib"></p>
+
+    <form id="dev" class="dev" hidden>
+      <input name="user" placeholder="username" aria-label="Username" autocomplete="off">
+      <input name="text" placeholder="!join, !push, !save, !pit" aria-label="Chat message" autocomplete="off">
+      <button>Send</button>
+    </form>
+  </div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
