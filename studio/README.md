@@ -14,7 +14,7 @@ account page ──Go live──▶ studio server (cloud VM)
   server can read it, and is never sent to a browser or written to a log.
 - If the browser or encoder stops, the studio restarts the whole chain on its own.
 - Output: 1280x720, 30 fps, H.264 at 4,500 kbps, with the page's music (Audius) as AAC 128 kbps. About 1.5 TB a month
-  if it runs non-stop, inside the server's 20 TB.
+  if it runs non-stop, inside Oracle's free 10 TB.
 
 ## Setup (once)
 
@@ -27,19 +27,25 @@ account page ──Go live──▶ studio server (cloud VM)
 Open the account page. Next to Twitch press **Allow streaming** and accept on Twitch.
 The row then says "Studio can stream here."
 
-### 3. A cloud server (Hetzner)
-1. Sign up at https://www.hetzner.com/cloud and open **Cloud Console > New project > Add server**.
-2. Location: **Nuremberg** or **Falkenstein** (Germany). Twitch picks the nearest ingest on its own.
-3. Image: **Ubuntu 24.04**. Type: **Shared vCPU, Arm64 (Ampere), CAX21**: 4 vCPU, 8 GB, 20 TB traffic,
-   about $12.49 a month plus about $0.60 for the IPv4 address.
-4. Networking: keep **Public IPv4** on. Add your SSH key, or skip it and use the root password Hetzner emails you.
-5. Create, then copy the server's **IPv4 address**. Hetzner doesn't block ports by default, so nothing else to open.
+### 3. Oracle Cloud free VM
+1. Sign up at https://signup.cloud.oracle.com (Always Free; a card is checked but not charged).
+2. **Compute > Instances > Create instance**
+   - Image: **Canonical Ubuntu 24.04**.
+   - Shape: **Ampere VM.Standard.A1.Flex**, 2 OCPUs, 12 GB memory (free up to 4 and 24).
+     If it says "out of capacity", try another availability domain or try again later.
+   - SSH keys: **Generate a key pair** and download the private key.
+   - Create, then copy the **Public IP address**.
+3. **Networking:** on the instance page open the subnet, then its **Default Security List**,
+   and **Add Ingress Rules**: source `0.0.0.0/0`, TCP, destination port `80,443`.
+
+If Oracle doesn't work out: a Hetzner Cloud **CAX21** in Germany (Ubuntu 24.04, about $12.49 a month,
+20 TB traffic) runs the same script; log in with `ssh root@<server ip>` and skip the key and port steps.
 
 ### 4. Install the studio
-From Windows PowerShell (put the IP in):
+From Windows PowerShell (put the key path and IP in):
 
 ```
-ssh root@<server ip>
+ssh -i C:\path\to\ssh-key.key ubuntu@<public ip>
 curl -fsSL https://raw.githubusercontent.com/timothyrmccaslin-sys/RoS/main/studio/setup.sh | bash
 ```
 
