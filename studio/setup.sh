@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Race On Stream studio: one-time setup on a fresh Oracle Cloud Ubuntu VM (Arm or x86).
+# Race On Stream studio: one-time setup on a fresh Ubuntu 24.04 server (Arm or x86),
+# such as a Hetzner Cloud CAX21 or an Oracle Cloud VM.
 #   curl -fsSL https://raw.githubusercontent.com/timothyrmccaslin-sys/RoS/main/studio/setup.sh | bash
-# Run it as the default "ubuntu" user. Re-running it updates the studio to the latest code.
+# Run it as root or as a sudo user. Re-running it updates the studio to the latest code.
 set -euo pipefail
 
-if [ "$(id -u)" = 0 ]; then echo "Run this as the ubuntu user, not root."; exit 1; fi
+# Hosts like Hetzner log you in as root: make a normal "studio" user and continue as it.
+if [ "$(id -u)" = 0 ]; then
+  id studio >/dev/null 2>&1 || { adduser --disabled-password --gecos "" studio; usermod -aG sudo studio; }
+  echo "studio ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/90-studio
+  curl -fsSL https://raw.githubusercontent.com/timothyrmccaslin-sys/RoS/main/studio/setup.sh -o /tmp/ros-setup.sh
+  exec sudo -iu studio bash /tmp/ros-setup.sh
+fi
 REPO=https://github.com/timothyrmccaslin-sys/RoS.git
 SRC="$HOME/RoS"
 ENVF=/etc/ros-studio.env
